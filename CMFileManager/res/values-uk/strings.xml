@@ -16,7 +16,7 @@
      limitations under the License.
 -->
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-  <string name="app_name">Файли</string>
+  <string name="app_name">CM Files</string>
   <string name="app_description">Файловий менеджер CyanogenMod</string>
   <string name="size_bytes">б</string>
   <string name="size_kilobytes">кБ</string>

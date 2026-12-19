@@ -16,7 +16,7 @@
      limitations under the License.
 -->
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-  <string name="app_name">Explorateur de fichiers</string>
+  <string name="app_name">CM Files</string>
   <string name="app_description">Explorateur de fichiers CyanogenMod</string>
   <string name="size_bytes">o</string>
   <string name="size_kilobytes">ko</string>

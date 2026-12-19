@@ -16,7 +16,7 @@
      limitations under the License.
 -->
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-  <string name="app_name">ফাইল ব্যবস্থাপক</string>
+  <string name="app_name">CM Files</string>
   <string name="app_description">একটি সায়ানোজেনমড ফাইল ব্যবস্থাপক</string>
   <string name="size_bytes">বাঃ</string>
   <string name="size_kilobytes">কিঃবাঃ</string>

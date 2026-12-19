@@ -16,7 +16,7 @@
      limitations under the License.
 -->
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-  <string name="app_name">مدیر پرونده</string>
+  <string name="app_name">CM Files</string>
   <string name="app_description">مدیر فایل سایانوژن‌مود</string>
   <string name="size_bytes">بایت</string>
   <string name="cancelled_message">لغو شد.</string>

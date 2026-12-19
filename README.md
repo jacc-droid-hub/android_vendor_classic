@@ -31,6 +31,10 @@ All Apache 2.0; each directory keeps its own NOTICE/licence files.
 - System properties come from `SystemProperties`: apps can't read `/system/build.prop`.
 - `targetSdkVersion` 23, which avoids the "built for an older version of Android" warning. A `default-permissions` file grants storage access.
 - Unused `org.apache.http` import dropped; tests not built.
+- Mount points come from `/proc/mounts`. Toybox `mount` prints `dev on dir type t (opts)`, which the parser (written for `/proc/mounts` lines) rejected, so nothing on a read-only mount could be changed.
+- Mount points match whole path components. On system-as-root `/system` is part of `/`, and a plain prefix match put `/system/...` under `/sys`.
+- Theme is a list: System default (the default; dark while the system's dark theme is on), Light or Dark, instead of the swipe-through theme picker. The launch window follows the system's dark theme too, so the app no longer flashes light when it opens.
+- Renamed to CM Files, with an adaptive launcher icon (the folder redrawn as a vector).
 
 **Live wallpapers:**
 - RenderScript graphics: Android 10's compiler rejects `#pragma stateStore/stateVertex(parent)`, so scripts ran with the default no-blend state (black squares around particles). Galaxy4, NoiseField and PhaseBeam now pass their `ProgramStore`/`ProgramRaster` to the script and bind them in `root()`.

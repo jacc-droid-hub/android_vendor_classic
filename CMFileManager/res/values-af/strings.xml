@@ -16,7 +16,7 @@
      limitations under the License.
 -->
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-  <string name="app_name">Lêer-verkenner</string>
+  <string name="app_name">CM Files</string>
   <string name="app_description">\'n CyanogenMod Lêerverkenner.</string>
   <string name="size_bytes">G</string>
   <string name="size_kilobytes">kG</string>
