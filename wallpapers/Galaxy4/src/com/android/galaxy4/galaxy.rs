@@ -46,6 +46,12 @@ float densityDPI;
 static int gGalaxyRadius = 300;
 static float screenWidth;
 static float screenHeight;
+// The side of the square the scene was designed for: the long side on phones up to 16:9,
+// the width x 16/9 on taller ones, which then show more above and below instead of
+// zooming in. The background texture is that square plus more space above and below.
+static float designSize;
+#define BG_TEXTURE_ASPECT (1100.0f / 800.0f)
+#define DESIGN_ASPECT (16.0f / 9.0f)
 
 static int numBgStars;
 static int numClouds;
@@ -85,13 +91,15 @@ void positionParticles() {
 
     if (screenWidth > screenHeight) {
         wRatio = screenWidth/screenHeight;
+        designSize = screenWidth;
         screenHeight = screenWidth;
     } else {
         hRatio = screenHeight/screenWidth;
+        designSize = min(screenHeight, screenWidth * DESIGN_ASPECT);
         screenWidth = screenHeight;
     }
 
-    float scale = gGalaxyRadius / (screenWidth * 0.5f);
+    float scale = gGalaxyRadius / (designSize * 0.5f);
 
     // clouds
     Particle_t* particle = spaceClouds;
@@ -147,10 +155,11 @@ void positionParticles() {
 int root() {
     rsgBindProgramStore(gPS);
     rsgBindProgramRaster(gPR);
-    float xpos = 0.0f;
-    float ypos = 0.0f;
-    xpos = -(screenWidth-rsgGetWidth())/2.0f;
-    ypos = -(screenHeight-rsgGetHeight())/2.0f;
+    // The background: the design square, centred, with its extra space above and below
+    float bgW = designSize;
+    float bgH = designSize * BG_TEXTURE_ASPECT;
+    float xpos = (rsgGetWidth() - bgW) / 2.0f;
+    float ypos = (rsgGetHeight() - bgH) / 2.0f;
 
     rsgClearColor(0.0f, 0.f, 0.f, 0.5f);
 
@@ -158,7 +167,7 @@ int root() {
     rsgBindProgramVertex(vertBg);
     rsgBindProgramFragment(fragBg);
     rsgBindTexture(fragBg, 0, textureBg);
-    rsgDrawRect(xpos, ypos, screenWidth+xpos, screenHeight+ypos, 0.0f);
+    rsgDrawRect(xpos, ypos, bgW + xpos, bgH + ypos, 0.0f);
 
     // space cloud
     rsgBindProgramVertex(vertSpaceClouds);
