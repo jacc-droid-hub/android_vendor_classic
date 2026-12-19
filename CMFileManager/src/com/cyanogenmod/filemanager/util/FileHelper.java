@@ -19,15 +19,19 @@ package com.cyanogenmod.filemanager.util;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.res.Resources;
+import android.system.ErrnoException;
+import android.system.OsConstants;
 import android.util.Log;
-
 import com.cyanogenmod.filemanager.FileManagerApplication;
 import com.cyanogenmod.filemanager.R;
 import com.cyanogenmod.filemanager.commands.SyncResultExecutable;
+import com.cyanogenmod.filemanager.commands.java.Program;
 import com.cyanogenmod.filemanager.commands.shell.ResolveLinkCommand;
+import com.cyanogenmod.filemanager.console.CancelledOperationException;
 import com.cyanogenmod.filemanager.console.Console;
 import com.cyanogenmod.filemanager.console.ExecutionException;
 import com.cyanogenmod.filemanager.console.InsufficientPermissionsException;
+import com.cyanogenmod.filemanager.console.java.JavaConsole;
 import com.cyanogenmod.filemanager.model.AID;
 import com.cyanogenmod.filemanager.model.BlockDevice;
 import com.cyanogenmod.filemanager.model.CharacterDevice;
@@ -52,12 +56,12 @@ import com.cyanogenmod.filemanager.preferences.ObjectStringIdentifier;
 import com.cyanogenmod.filemanager.preferences.Preferences;
 import com.cyanogenmod.filemanager.util.MimeTypeHelper.MimeTypeCategory;
 
-import java.io.BufferedInputStream;
-import java.io.BufferedOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.nio.channels.ClosedByInterruptException;
+import java.nio.channels.FileChannel;
 import java.text.DateFormat;
 import java.text.SimpleDateFormat;
 import java.util.Collections;
@@ -112,6 +116,13 @@ public final class FileHelper {
      * @hide
      */
     public static final String NEWLINE = System.getProperty("line.separator"); //$NON-NLS-1$
+
+    /**
+     * The size of chunks that we will copy with nio during a copy operation.
+     *
+     * Set to 1MiB.
+     */
+    public final static long NIO_COPY_CHUNK_SIZE = 1024000L;
 
     // The date/time formats objects
     /**
@@ -775,6 +786,26 @@ public final class FileHelper {
             return fso1.getLastModifiedTime().compareTo(fso2.getLastModifiedTime()) * -1;
         }
 
+        //Size (ascending)
+        if (mode.getId() == NavigationSortMode.SIZE_ASC.getId()) {
+            return Long.compare(fso1.getSize(), fso2.getSize());
+        }
+        //Size (descending)
+        if (mode.getId() == NavigationSortMode.SIZE_DESC.getId()) {
+            return Long.compare(fso1.getSize(), fso2.getSize()) * -1;
+        }
+
+        //Type (ascending)
+        if (mode.getId() == NavigationSortMode.TYPE_ASC.getId()) {
+            // Shouldn't need context here, mimetypes should be loaded
+            return MimeTypeHelper.compareFSO(null, fso1, fso2);
+        }
+        //Type (descending)
+        if (mode.getId() == NavigationSortMode.TYPE_DESC.getId()) {
+            // Shouldn't need context here, mimetypes should be loaded
+            return MimeTypeHelper.compareFSO(null, fso1, fso2) * -1;
+        }
+
         //Comparison between files directly
         return fso1.compareTo(fso2);
     }
@@ -988,12 +1019,12 @@ public final class FileHelper {
      *
      * @param src The source file or folder
      * @param dst The destination file or folder
-     * @param bufferSize The buffer size for the operation
      * @return boolean If the operation complete successfully
      * @throws ExecutionException If a problem was detected in the operation
      */
     public static boolean copyRecursive(
-            final File src, final File dst, int bufferSize) throws ExecutionException {
+            final File src, final File dst, Program program)
+                throws ExecutionException, CancelledOperationException {
         if (src.isDirectory()) {
             // Create the directory
             if (dst.exists() && !dst.isDirectory()) {
@@ -1010,14 +1041,20 @@ public final class FileHelper {
             File[] files = src.listFiles();
             if (files != null) {
                 for (int i = 0; i < files.length; i++) {
-                    if (!copyRecursive(files[i], new File(dst, files[i].getName()), bufferSize)) {
+                    // Short circuit if we've been cancelled. Show's over :(
+                    if (program.isCancelled()) {
+                        throw new CancelledOperationException();
+                    }
+
+                    if (!copyRecursive(files[i], new File(dst, files[i].getName()),
+                                       program)) {
                         return false;
                     }
                 }
             }
         } else {
             // Copy the directory
-            if (!bufferedCopy(src, dst,bufferSize)) {
+            if (!copyFileWithNio(src, dst, program)) {
                 return false;
             }
         }
@@ -1025,42 +1062,82 @@ public final class FileHelper {
     }
 
     /**
-     * Method that copies a file
+     * Method that copies a file, using FileChannel.transferFrom from
+     * the nio package.
+     *
+     * The file is chunked into chunks of size {@link #NIO_COPY_CHUNK_SIZE}
+     * and each chunk is transferred until the file is completely copied. This
+     * allows us to cancel the file transfer at any time.
      *
      * @param src The source file
      * @param dst The destination file
-     * @param bufferSize The buffer size for the operation
-     * @return boolean If the operation complete successfully
+     * @return boolean Whether the operation completed successfully
      */
-    public static boolean bufferedCopy(final File src, final File dst, int bufferSize) {
-        BufferedInputStream bis = null;
-        BufferedOutputStream bos = null;
+    public static boolean copyFileWithNio(final File src, final File dst,
+            Program program) throws CancelledOperationException, ExecutionException {
+        FileChannel inputChannel = null;
+        FileChannel outputChannel = null;
+        long currentPosition = 0;
+        long count = NIO_COPY_CHUNK_SIZE;
         try {
-            bis = new BufferedInputStream(new FileInputStream(src), bufferSize);
-            bos = new BufferedOutputStream(new FileOutputStream(dst), bufferSize);
-            int read = 0;
-            byte[] data = new byte[bufferSize];
-            while ((read = bis.read(data, 0, bufferSize)) != -1) {
-                bos.write(data, 0, read);
-            }
-            return true;
+            inputChannel = new FileInputStream(src).getChannel();
+            outputChannel = new FileOutputStream(dst).getChannel();
+            while (currentPosition < inputChannel.size()) {
+                // Short circuit if we've been cancelled. Show's over :(
+                if (program.isCancelled()) {
+                    throw new CancelledOperationException();
+                }
 
+                if ((currentPosition + count) > inputChannel.size()) {
+                    count = (inputChannel.size() - currentPosition);
+                }
+                outputChannel.transferFrom(inputChannel, currentPosition, count);
+                currentPosition = currentPosition + count;
+            }
         } catch (Throwable e) {
             Log.e(TAG,
                     String.format(TAG, "Failed to copy from %s to %d", src, dst), e); //$NON-NLS-1$
+
+            try {
+                // Delete the destination file upon failure
+                if (!dst.delete()) {
+                    Log.e(TAG, "Failed to delete the dest file: " + dst);
+                }
+            } catch (Throwable t) {/**NON BLOCK**/}
+
+            // Check if this error is an out of space exception and throw that specifically.
+            // ENOSPC -> Error No Space
+            if (e.getCause() instanceof ErrnoException
+                        && ((ErrnoException)e.getCause()).errno == OsConstants.ENOSPC) {
+                throw new ExecutionException(R.string.msgs_no_disk_space);
+            } else if (e instanceof CancelledOperationException) {
+                // If the user cancelled this operation, let it through.
+                throw (CancelledOperationException)e;
+            } else if (e instanceof ClosedByInterruptException) {
+                // The thread running this operation was interrupted.
+                // This is likely because the user cancelled the operation,
+                // which cancelled the AsyncTask.
+                throw new CancelledOperationException();
+            }
             return false;
         } finally {
             try {
-                if (bis != null) {
-                    bis.close();
+                if (inputChannel != null) {
+                    inputChannel.close();
                 }
-            } catch (Throwable e) {/**NON BLOCK**/}
+            } catch (IOException e) {
+                Log.e(TAG, "Error while closing input channel during copyFileWithNio");
+            }
             try {
-                if (bos != null) {
-                    bos.close();
+                if (outputChannel != null) {
+                    outputChannel.close();
                 }
-            } catch (Throwable e) {/**NON BLOCK**/}
+            } catch (IOException e) {
+                Log.e(TAG, "Error while closing output channel during copyFileWithNio");
+            }
+
         }
+        return true;
     }
 
     /**
@@ -1135,6 +1212,11 @@ public final class FileHelper {
                 // Should have access
                 return;
             }
+            if (console instanceof JavaConsole &&
+                    StorageHelper.isPathInStorageVolume(fso.getFullPath())) {
+                // Java console runs in chrooted environment, and sdcard are always readable
+                return;
+            }
             Identity identity = console.getIdentity();
             if (identity == null) {
                 throw new InsufficientPermissionsException(executable);
@@ -1188,6 +1270,11 @@ public final class FileHelper {
         try {
             if (console.isPrivileged()) {
                 // Should have access
+                return;
+            }
+            if (console instanceof JavaConsole &&
+                    StorageHelper.isPathInStorageVolume(fso.getFullPath())) {
+                // Java console runs in chrooted environment, and sdcard are always writeable
                 return;
             }
             Identity identity = console.getIdentity();
@@ -1244,6 +1331,11 @@ public final class FileHelper {
             if (console.isPrivileged()) {
                 // Should have access
                 return;
+            }
+            if (console instanceof JavaConsole &&
+                    StorageHelper.isPathInStorageVolume(fso.getFullPath())) {
+                // Java console runs in chrooted environment, and sdcard are never executable
+                throw new InsufficientPermissionsException(executable);
             }
             Identity identity = console.getIdentity();
             if (identity == null) {
@@ -1364,5 +1456,81 @@ public final class FileHelper {
             return false;
         }
         return src.getAbsolutePath().startsWith(dir.getAbsolutePath());
+    }
+
+    /**
+     * Determines if a file system object complies w/ a user's display preferences implying that
+     * the user is interested in this file
+     * (sort mode, hidden files, ...).
+     *
+     * @param fso The file
+     * @param restrictions The restrictions to apply when displaying files
+     * @param chRooted If app run with no privileges
+     * @return boolean indicating user's interest
+     */
+    public static boolean compliesWithDisplayPreferences(
+            FileSystemObject fso, Map<DisplayRestrictions, Object> restrictions, boolean chRooted) {
+        //Retrieve user preferences
+        SharedPreferences prefs = Preferences.getSharedPreferences();
+        FileManagerSettings showHiddenPref = FileManagerSettings.SETTINGS_SHOW_HIDDEN;
+        FileManagerSettings showSystemPref = FileManagerSettings.SETTINGS_SHOW_SYSTEM;
+        FileManagerSettings showSymlinksPref = FileManagerSettings.SETTINGS_SHOW_SYMLINKS;
+
+        //Hidden files
+        if (!prefs.getBoolean(
+                showHiddenPref.getId(),
+                ((Boolean)showHiddenPref.getDefaultValue()).booleanValue()) || chRooted) {
+            if (fso.isHidden()) {
+                return false;
+            }
+        }
+
+        //System files
+        if (!prefs.getBoolean(
+                showSystemPref.getId(),
+                ((Boolean)showSystemPref.getDefaultValue()).booleanValue()) || chRooted) {
+            if (fso instanceof SystemFile) {
+                return false;
+            }
+        }
+
+        //Symlinks files
+        if (!prefs.getBoolean(
+                showSymlinksPref.getId(),
+                ((Boolean)showSymlinksPref.getDefaultValue()).booleanValue()) || chRooted) {
+            if (fso instanceof Symlink) {
+                return false;
+            }
+        }
+
+        // Restrictions (only apply to files)
+        if (restrictions != null) {
+            if (!isDirectory(fso)) {
+                if (!isDisplayAllowed(fso, restrictions)) {
+                    return false;
+                }
+            }
+        }
+
+        // all checks passed
+        return true;
+    }
+
+    /**
+     * Method that resolves the symbolic link of a file passed in as argument.<br />
+     * This method invokes the {@link ResolveLinkCommand} on the file that has a valid
+     * symlink reference
+     *
+     * @param context The current context
+     * @param fso FileSystemObject to resolve symlink
+     */
+    public static void resolveSymlink(Context context, FileSystemObject fso) {
+        if (fso instanceof Symlink && ((Symlink)fso).getLinkRef() == null) {
+            try {
+                FileSystemObject symlink =
+                        CommandHelper.resolveSymlink(context, fso.getFullPath(), null);
+                ((Symlink)fso).setLinkRef(symlink);
+            } catch (Throwable ex) {/**NON BLOCK**/}
+        }
     }
 }

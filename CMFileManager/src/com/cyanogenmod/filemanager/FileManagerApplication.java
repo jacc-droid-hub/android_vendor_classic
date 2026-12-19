@@ -72,6 +72,7 @@ public final class FileManagerApplication extends Application {
     private static ConsoleHolder sBackgroundConsole;
 
     private static boolean sIsDebuggable = false;
+    private static boolean sHasShellCommands = false;
     private static boolean sIsDeviceRooted = false;
     private static String sSuPath = null;
 
@@ -262,9 +263,10 @@ public final class FileManagerApplication extends Application {
         // Check if the application is debuggable
         sIsDebuggable = (0 != (getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE));
 
-        // Check if the device is rooted
+        // Check if the device has shell commands and if is rooted (su found, Magisk included)
+        sHasShellCommands = areShellCommandsPresent();
         sSuPath = findSu();
-        sIsDeviceRooted = sSuPath != null && areShellCommandsPresent();
+        sIsDeviceRooted = sSuPath != null && sHasShellCommands;
 
         // Check optional commands
         loadOptionalCommands();
@@ -363,6 +365,15 @@ public final class FileManagerApplication extends Application {
         }
         Log.w(TAG, "su not found: not rooted"); //$NON-NLS-1$
         return null;
+    }
+
+    /**
+     * Method that returns if the device has all the required shell commands
+     *
+     * @return boolean If the device has all the required shell commands
+     */
+    public static boolean hasShellCommands() {
+        return sHasShellCommands;
     }
 
     /**
@@ -484,7 +495,7 @@ public final class FileManagerApplication extends Application {
      * @return boolean If the access mode of the application
      */
     public static AccessMode getAccessMode() {
-        if (!sIsDeviceRooted) {
+        if (!sHasShellCommands) {
             return AccessMode.SAFE;
         }
         String defaultValue =

@@ -25,6 +25,7 @@
 
   <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"/>
   <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
+  <uses-permission android:name="android.permission.WRITE_MEDIA_STORAGE" />
   <uses-permission android:name="android.permission.MOUNT_UNMOUNT_FILESYSTEMS" />
   <uses-permission android:name="android.permission.SET_PREFERRED_APPLICATIONS" />
   <uses-permission android:name="android.permission.ACCESS_SUPERUSER"/>
@@ -37,7 +38,6 @@
     android:name="FileManagerApplication"
     android:description="@string/app_description"
     android:icon="@mipmap/ic_launcher"
-    android:logo="@drawable/ic_launcher"
     android:label="@string/app_name"
     android:largeHeap="true"
     android:theme="@style/FileManager.Theme.Launch"
@@ -115,6 +115,10 @@
         <data android:scheme="file" />
         <data android:scheme="folder" />
         <data android:scheme="directory" />
+      </intent-filter>
+      <intent-filter>
+        <action android:name="com.android.fileexplorer.action.DIR_SEL" />
+        <category android:name="android.intent.category.DEFAULT"/>
       </intent-filter>
     </activity>
 

@@ -93,6 +93,8 @@
     <string name="msgs_settings_save_failure">The setting could not be applied or stored.</string>
     <!-- The initial directory has an invalid or inaccessible reference -->
     <string name="msgs_settings_invalid_initial_directory">The initial folder \'<xliff:g id="initial_dir">%1$s</xliff:g>\' is invalid. Changing to root folder.</string>
+    <!-- Root is not available message -->
+    <string name="root_not_available_msg">Root is not available in this device. Cannot perform this operation.</string>
 
     <!-- Success -->
     <string name="msgs_success">The operation was completed successfully.</string>
@@ -101,6 +103,8 @@
     <!-- When an operation requires elevated privileged (normally caused for the use of a
          non-privileged console) -->
     <string name="msgs_insufficient_permissions">This operation requires elevated permissions. Try changing to Root Access mode.</string>
+    <!-- When an operation fails because the device has run out of storage. -->
+    <string name="msgs_no_disk_space">This operation failed because there is no space left on the device.</string>
     <!-- The file or directory was not found -->
     <string name="msgs_file_not_found">The file or folder was not found.</string>
     <!-- The command reference couldn't be created (not found or invalid definition)
@@ -178,6 +182,14 @@
     <string name="sort_by_date_asc">By date \u25B2</string>
     <!-- Navigation View - Sort - Sort by date (descending) -->
     <string name="sort_by_date_desc">By date \u25BC</string>
+    <!-- Navigation View - Sort - Sort by size (ascending) -->
+    <string name="sort_by_size_asc">By size \u25B2</string>
+    <!-- Navigation View - Sort - Sort by size (descending) -->
+    <string name="sort_by_size_desc">By size \u25BC</string>
+    <!-- Navigation View - Sort - Sort by type (ascending) -->
+    <string name="sort_by_type_asc">By type \u25B2</string>
+    <!-- Navigation View - Sort - Sort by type (descending) -->
+    <string name="sort_by_type_desc">By type \u25BC</string>
 
     <!-- Navigation View - Layout - Icons -->
     <string name="layout_icons">Icons</string>
@@ -603,6 +615,9 @@
     <string name="pref_editor">Editor options</string>
     <!-- Preferences - Themes title -->
     <string name="pref_themes">Themes</string>
+    <!-- Search: all file types, and no app to open a file (from CM 12.1) -->
+    <string name="category_all">ALL</string>
+    <string name="activity_not_found_exception">Couldn\'t find an app to open this file</string>
     <string name="pref_theme">Theme</string>
     <string-array name="pref_theme_entries">
         <item>System default</item>
@@ -617,7 +632,7 @@
     <!-- Preferences - About title -->
     <string name="pref_about">About</string>
     <!-- Preferences - About summary -->
-    <string name="pref_about_summary">File Manager v<xliff:g id="version">%1$s</xliff:g>\nCopyright \u00A9 2012&#8211;2014 The CyanogenMod Project</string>
+    <string name="pref_about_summary">CM Files v<xliff:g id="version">%1$s</xliff:g>\nCopyright \u00A9 2012&#8211;2014 The CyanogenMod Project</string>
 
     <!-- Preferences - General - Behaviour category -->
     <string name="pref_general_behaviour_category">General</string>

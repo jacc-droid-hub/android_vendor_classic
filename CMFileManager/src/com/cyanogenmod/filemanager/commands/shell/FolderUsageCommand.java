@@ -175,7 +175,7 @@ public class FolderUsageCommand extends AsyncResultProgram implements FolderUsag
                                 String name = fields[fields.length-1];// We only need the extension
                                 String ext = FileHelper.getExtension(name);
                                 MimeTypeCategory category =
-                                        MimeTypeHelper.getCategoryFromExt(null, ext);
+                                        MimeTypeHelper.getCategoryFromExt(null, ext, null);
                                 this.mFolderUsage.addFile();
                                 this.mFolderUsage.addFileToCategory(category);
                                 this.mFolderUsage.addSize(size);

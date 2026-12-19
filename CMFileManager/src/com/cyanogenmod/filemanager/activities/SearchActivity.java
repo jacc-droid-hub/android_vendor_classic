@@ -20,12 +20,18 @@ import android.app.ActionBar;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.SearchManager;
+import android.content.ActivityNotFoundException;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.res.Configuration;
+import android.graphics.Color;
+import android.graphics.PorterDuff;
+import android.graphics.drawable.Drawable;
+import android.net.Uri;
+import android.os.AsyncTask;
 import android.os.Bundle;
 import android.os.Parcelable;
 import android.preference.PreferenceActivity;
@@ -33,19 +39,19 @@ import android.provider.SearchRecentSuggestions;
 import android.text.Html;
 import android.text.TextUtils;
 import android.util.Log;
-import android.view.KeyEvent;
 import android.view.MenuItem;
 import android.view.View;
 import android.widget.AdapterView;
 import android.widget.AdapterView.OnItemClickListener;
 import android.widget.AdapterView.OnItemLongClickListener;
+
+import android.widget.ArrayAdapter;
 import android.widget.ImageView;
-import android.widget.ListAdapter;
 import android.widget.ListView;
 import android.widget.ProgressBar;
+import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
-
 import com.cyanogenmod.filemanager.FileManagerApplication;
 import com.cyanogenmod.filemanager.R;
 import com.cyanogenmod.filemanager.activities.preferences.SearchPreferenceFragment;
@@ -67,11 +73,10 @@ import com.cyanogenmod.filemanager.preferences.AccessMode;
 import com.cyanogenmod.filemanager.preferences.FileManagerSettings;
 import com.cyanogenmod.filemanager.preferences.Preferences;
 import com.cyanogenmod.filemanager.providers.RecentSearchesContentProvider;
-import com.cyanogenmod.filemanager.tasks.SearchResultDrawingAsyncTask;
+import com.cyanogenmod.filemanager.ui.IconHolder;
 import com.cyanogenmod.filemanager.ui.ThemeManager;
 import com.cyanogenmod.filemanager.ui.ThemeManager.Theme;
 import com.cyanogenmod.filemanager.ui.dialogs.ActionsDialog;
-import com.cyanogenmod.filemanager.ui.dialogs.MessageProgressDialog;
 import com.cyanogenmod.filemanager.ui.policy.DeleteActionPolicy;
 import com.cyanogenmod.filemanager.ui.policy.IntentsActionPolicy;
 import com.cyanogenmod.filemanager.ui.widgets.ButtonItem;
@@ -83,17 +88,25 @@ import com.cyanogenmod.filemanager.util.DialogHelper;
 import com.cyanogenmod.filemanager.util.ExceptionUtil;
 import com.cyanogenmod.filemanager.util.ExceptionUtil.OnRelaunchCommandResult;
 import com.cyanogenmod.filemanager.util.FileHelper;
+import com.cyanogenmod.filemanager.util.MimeTypeHelper;
+import com.cyanogenmod.filemanager.util.MimeTypeHelper.MimeTypeCategory;
+import com.cyanogenmod.filemanager.util.SearchHelper;
 import com.cyanogenmod.filemanager.util.StorageHelper;
 
+import java.io.File;
 import java.io.FileNotFoundException;
+import java.io.Serializable;
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 
 /**
  * An activity for search files and folders.
  */
 public class SearchActivity extends Activity
-    implements OnItemClickListener, OnItemLongClickListener, OnRequestRefreshListener {
+    implements OnItemClickListener, OnItemLongClickListener, OnRequestRefreshListener,
+        AdapterView.OnItemSelectedListener {
 
     private static final String TAG = "SearchActivity"; //$NON-NLS-1$
 
@@ -115,6 +128,10 @@ public class SearchActivity extends Activity
      */
     public static final String EXTRA_SEARCH_RESTORE = "extra_search_restore";  //$NON-NLS-1$
 
+    /**
+     * Intent extra parameter for passing the target mime type information.
+     */
+    public static final String EXTRA_SEARCH_MIMETYPE = "extra_search_mimetype";  //$NON-NLS-1$
 
     //Minimum characters to allow query
     private static final int MIN_CHARS_SEARCH = 3;
@@ -144,7 +161,7 @@ public class SearchActivity extends Activity
                             // Recreate the adapter
                             int pos = SearchActivity.
                                         this.mSearchListView.getFirstVisiblePosition();
-                            drawResults();
+                            mAdapter.notifyDataSetChanged();
                             SearchActivity.this.mSearchListView.setSelection(pos);
                             return;
                         }
@@ -168,7 +185,7 @@ public class SearchActivity extends Activity
             try {
                 // Response if the item can be removed
                 SearchResultAdapter adapter = (SearchResultAdapter)parent.getAdapter();
-                SearchResult result = adapter.getItem(position);
+                SearchResult result = adapter.getItem(position).getSearchResult();
                 if (result != null && result.getFso() != null) {
                     if (result.getFso() instanceof ParentDirectory) {
                         // This is not possible ...
@@ -189,7 +206,7 @@ public class SearchActivity extends Activity
             try {
                 // Response if the item can be removed
                 SearchResultAdapter adapter = (SearchResultAdapter)parent.getAdapter();
-                SearchResult result = adapter.getItem(position);
+                SearchResult result = adapter.getItem(position).getSearchResult();
                 if (result != null && result.getFso() != null) {
                     DeleteActionPolicy.removeFileSystemObject(
                             SearchActivity.this,
@@ -216,12 +233,8 @@ public class SearchActivity extends Activity
          */
         @Override
         public void onConcurrentAsyncStart() {
-            runOnUiThread(new Runnable() {
-                @Override
-                public void run() {
-                    SearchActivity.this.toggleResults(false, false);
-                }
-            });
+            mSearchInProgress = true;
+            mAdapter.startStreaming();
         }
 
         /**
@@ -229,22 +242,17 @@ public class SearchActivity extends Activity
          */
         @Override
         public void onConcurrentAsyncEnd(boolean cancelled) {
+            mSearchInProgress = false;
             mSearchListView.post(new Runnable() {
                 @Override
                 public void run() {
                     try {
-                        //Dismiss the dialog
-                        if (SearchActivity.this.mDialog != null) {
-                            SearchActivity.this.mDialog.dismiss();
+                        mExecutable = null;
+                        mAdapter.stopStreaming();
+                        mStreamingSearchProgress.setVisibility(View.INVISIBLE);
+                        if (mMimeTypeCategories != null && mMimeTypeCategories.size() > 1) {
+                            mMimeTypeSpinner.setVisibility(View.VISIBLE);
                         }
-
-                        // Resolve the symlinks
-                        FileHelper.resolveSymlinks(
-                                    SearchActivity.this, SearchActivity.this.mResultList);
-
-                        // Draw the results
-                        drawResults();
-
                     } catch (Throwable ex) {
                         Log.e(TAG, "onAsyncEnd method fails", ex); //$NON-NLS-1$
                     }
@@ -260,21 +268,22 @@ public class SearchActivity extends Activity
         public void onConcurrentPartialResult(final Object partialResults) {
             //Saved in the global result list, for save at the end
             if (partialResults instanceof FileSystemObject) {
-                SearchActivity.this.mResultList.add((FileSystemObject)partialResults);
+                FileSystemObject fso = (FileSystemObject) partialResults;
+                if (mMimeTypeCategories == null || mMimeTypeCategories.contains(MimeTypeHelper
+                        .getCategory(SearchActivity.this, fso))) {
+                    SearchActivity.this.mResultList.add((FileSystemObject) partialResults);
+                    showSearchResult((FileSystemObject) partialResults);
+                }
             } else {
-                SearchActivity.this.mResultList.addAll((List<FileSystemObject>)partialResults);
-            }
-
-            //Notify progress
-            mSearchListView.post(new Runnable() {
-                @Override
-                public void run() {
-                    if (SearchActivity.this.mDialog != null) {
-                        int progress = SearchActivity.this.mResultList.size();
-                        setProgressMsg(progress);
+                List<FileSystemObject> fsoList = (List<FileSystemObject>) partialResults;
+                for (FileSystemObject fso : fsoList) {
+                    if (mMimeTypeCategories == null || mMimeTypeCategories.contains(MimeTypeHelper
+                            .getCategory(SearchActivity.this, fso))) {
+                        SearchActivity.this.mResultList.add(fso);
+                        showSearchResult(fso);
                     }
                 }
-            });
+            }
         }
 
         /**
@@ -293,10 +302,6 @@ public class SearchActivity extends Activity
         }
     };
 
-    /**
-     * @hide
-     */
-    MessageProgressDialog mDialog = null;
     /**
      * @hide
      */
@@ -320,6 +325,11 @@ public class SearchActivity extends Activity
     TextView mSearchTerms;
     private View mEmptyListMsg;
 
+    /**
+     * @hide
+     */
+    Spinner mMimeTypeSpinner;
+
     private String mSearchDirectory;
     /**
      * @hide
@@ -335,13 +345,25 @@ public class SearchActivity extends Activity
      */
     SearchInfoParcelable mRestoreState;
 
-    private SearchResultDrawingAsyncTask mDrawingSearchResultTask;
-
     /**
      * @hide
      */
     boolean mChRooted;
 
+    /**
+     * @hide
+     */
+    HashSet<MimeTypeCategory> mMimeTypeCategories;
+
+    private SearchResultAdapter mAdapter;
+    private ProgressBar mStreamingSearchProgress;
+    private boolean mSearchInProgress;
+    private String mSearchFoundString;
+    private boolean mHighlightTerms;
+    private boolean mShowRelevanceWidget;
+    private int mHighlightColor;
+    private ArrayList<DataHolder> mAdapterList = new ArrayList<>();
+    private IconHolder mIconHolder;
 
     /**
      * {@inheritDoc}
@@ -354,6 +376,13 @@ public class SearchActivity extends Activity
 
         // Check if app is running in chrooted mode
         this.mChRooted = FileManagerApplication.getAccessMode().compareTo(AccessMode.SAFE) == 0;
+
+        final boolean displayThumbs = Preferences.getSharedPreferences().getBoolean(
+                FileManagerSettings.SETTINGS_DISPLAY_THUMBS.getId(),
+                ((Boolean)FileManagerSettings.SETTINGS_DISPLAY_THUMBS.getDefaultValue()).booleanValue());
+        mIconHolder = new IconHolder(this, displayThumbs);
+        mIconHolder.getDrawable("ic_fso_folder_drawable"); //$NON-NLS-1$
+        mIconHolder.getDrawable("ic_fso_default_drawable"); //$NON-NLS-1$
 
         // Register the broadcast receiver
         IntentFilter filter = new IntentFilter();
@@ -376,7 +405,7 @@ public class SearchActivity extends Activity
             restoreState(state);
         }
 
-        //Initialize action bars and search
+        //Initialize action bars and searc
         initTitleActionBar();
         initComponents();
 
@@ -395,6 +424,10 @@ public class SearchActivity extends Activity
                 loadFromCacheData();
             }
         }
+
+        mSearchFoundString = getString(R.string.search_found_items_in_directory);
+        //$NON-NLS-1$
+        mHighlightColor = theme.getColor(this, "search_highlight_color");
 
         //Save state
         super.onCreate(state);
@@ -415,6 +448,7 @@ public class SearchActivity extends Activity
         } catch (Throwable ex) {
             /**NON BLOCK**/
         }
+        recycle();
 
         //All destroy. Continue
         super.onDestroy();
@@ -447,6 +481,10 @@ public class SearchActivity extends Activity
         //Set out transition
         overridePendingTransition(R.anim.hold_in, R.anim.translate_to_left_out);
         super.onPause();
+        // stop search if the activity moves out of the foreground
+        if (mExecutable != null) {
+            mExecutable.end();
+        }
     }
 
     /**
@@ -496,11 +534,14 @@ public class SearchActivity extends Activity
      */
     private void initTitleActionBar() {
         //Configure the action bar options
-        getActionBar().setBackgroundDrawable(
+        // Set up the action bar to show a dropdown list.
+        final ActionBar actionBar = getActionBar();
+        actionBar.setDisplayShowTitleEnabled(false);
+        actionBar.setBackgroundDrawable(
                 getResources().getDrawable(R.drawable.bg_holo_titlebar));
-        getActionBar().setDisplayOptions(
-                ActionBar.DISPLAY_SHOW_CUSTOM | ActionBar.DISPLAY_SHOW_HOME);
-        getActionBar().setDisplayHomeAsUpEnabled(true);
+        actionBar.setDisplayOptions(ActionBar.DISPLAY_SHOW_CUSTOM);
+        actionBar.setDisplayHomeAsUpEnabled(true);
+
         View customTitle = getLayoutInflater().inflate(R.layout.simple_customtitle, null, false);
 
         TextView title = (TextView)customTitle.findViewById(R.id.customtitle_title);
@@ -509,8 +550,7 @@ public class SearchActivity extends Activity
         ButtonItem configuration = (ButtonItem)customTitle.findViewById(R.id.ab_button1);
         configuration.setImageResource(R.drawable.ic_holo_light_config);
         configuration.setVisibility(View.VISIBLE);
-
-        getActionBar().setCustomView(customTitle);
+        actionBar.setCustomView(customTitle);
     }
 
     /**
@@ -538,11 +578,25 @@ public class SearchActivity extends Activity
 
         //Other components
         this.mSearchWaiting = (ProgressBar)findViewById(R.id.search_waiting);
+        mStreamingSearchProgress = (ProgressBar) findViewById(R.id.streaming_progress_bar);
+        mStreamingSearchProgress.getIndeterminateDrawable()
+                .setColorFilter(Color.WHITE, PorterDuff.Mode.SRC_IN);
+
         this.mSearchFoundItems = (TextView)findViewById(R.id.search_status_found_items);
         setFoundItems(0, ""); //$NON-NLS-1$
         this.mSearchTerms = (TextView)findViewById(R.id.search_status_query_terms);
         this.mSearchTerms.setText(
                 Html.fromHtml(getString(R.string.search_terms, ""))); //$NON-NLS-1$
+
+        // populate Mime Types spinner for search results filtering
+        mMimeTypeSpinner = (Spinner) findViewById(R.id.search_status_type_spinner);
+
+        ArrayAdapter<String> adapter = new ArrayAdapter<String>(this,
+                R.layout.search_spinner_item,
+                MimeTypeHelper.MimeTypeCategory.getFriendlyLocalizedNames(this));
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        mMimeTypeSpinner.setAdapter(adapter);
+        mMimeTypeSpinner.setOnItemSelectedListener(this);
     }
 
     /**
@@ -570,32 +624,27 @@ public class SearchActivity extends Activity
      * Method that initializes the titlebar of the activity.
      */
     private void initSearch() {
-        //Stop any pending action
-        try {
-            if (SearchActivity.this.mDrawingSearchResultTask != null
-                    && SearchActivity.this.mDrawingSearchResultTask.isRunning()) {
-                SearchActivity.this.mDrawingSearchResultTask.cancel(true);
+        Serializable mimeTypeExtra = getIntent().getSerializableExtra(EXTRA_SEARCH_MIMETYPE);
+
+        if (mimeTypeExtra != null) {
+            ArrayList<MimeTypeCategory> categories = (ArrayList<MimeTypeCategory>) getIntent()
+                    .getSerializableExtra(EXTRA_SEARCH_MIMETYPE);
+            // setting load factor to 1 to avoid the backing map's resizing
+            mMimeTypeCategories = new HashSet<MimeTypeCategory>(categories.size(), 1);
+            for (MimeTypeCategory category : categories) {
+                mMimeTypeCategories.add(category);
             }
-        } catch (Throwable ex2) {
-            /**NON BLOCK**/
-        }
-        try {
-            if (SearchActivity.this.mDialog != null) {
-                SearchActivity.this.mDialog.dismiss();
-            }
-        } catch (Throwable ex2) {
-            /**NON BLOCK**/
         }
 
-        //Recovery the search directory
-        Bundle bundle = getIntent().getBundleExtra(SearchManager.APP_DATA);
         //If data is not present, use root directory to do the search
         this.mSearchDirectory = FileHelper.ROOT_DIRECTORY;
-        if (bundle != null) {
-            this.mSearchDirectory =
-                    bundle.getString(EXTRA_SEARCH_DIRECTORY, FileHelper.ROOT_DIRECTORY);
-        }
+        String searchDirectory = getIntent()
+                .getStringExtra(SearchActivity.EXTRA_SEARCH_DIRECTORY);
 
+        if (!TextUtils.isEmpty(searchDirectory)) {
+            this.mSearchDirectory = searchDirectory;
+        }
+        setFoundItems(0, mSearchDirectory);
         //Retrieve the query ¿from voice recognizer?
         boolean voiceQuery = true;
         List<String> userQueries =
@@ -617,15 +666,22 @@ public class SearchActivity extends Activity
         this.mQuery = new Query().fillSlots(filteredUserQueries);
         List<String> queries = this.mQuery.getQueries();
 
-        //Check if some queries has lower than allowed, in this case
-        //request the user for stop the search
         boolean ask = false;
-        int cc = queries.size();
-        for (int i = 0; i < cc; i++) {
-            if (queries.get(i).trim().length() < MIN_CHARS_SEARCH) {
-                ask = true;
-                break;
+        // Mime type search uses '*' which needs to bypass
+        // length check
+        if (mMimeTypeCategories == null) {
+            //Check if some queries has lower than allowed, in this case
+            //request the user for stop the search
+            int cc = queries.size();
+            for (int i = 0; i < cc; i++) {
+                if (queries.get(i).trim().length() < MIN_CHARS_SEARCH) {
+                    ask = true;
+                    break;
+                }
             }
+            mMimeTypeSpinner.setVisibility(View.VISIBLE);
+        } else {
+            mMimeTypeSpinner.setVisibility(View.INVISIBLE);
         }
         if (ask) {
             askUserBeforeSearch(voiceQuery, this.mQuery, this.mSearchDirectory);
@@ -662,6 +718,7 @@ public class SearchActivity extends Activity
                                 back(true, null, false);
                             }
                        });
+        dialog.setCancelable(false);
         DialogHelper.delegateDialogShow(this, dialog);
     }
 
@@ -675,11 +732,20 @@ public class SearchActivity extends Activity
      */
     void doSearch(
             final boolean voiceQuery, final Query query, final String searchDirectory) {
+        // Load settings
+        this.mHighlightTerms = Preferences.getSharedPreferences().getBoolean(
+                FileManagerSettings.SETTINGS_HIGHLIGHT_TERMS.getId(),
+                ((Boolean)FileManagerSettings.SETTINGS_HIGHLIGHT_TERMS.
+                        getDefaultValue()).booleanValue());
+        this.mShowRelevanceWidget = Preferences.getSharedPreferences().getBoolean(
+                FileManagerSettings.SETTINGS_SHOW_RELEVANCE_WIDGET.getId(),
+                ((Boolean)FileManagerSettings.SETTINGS_SHOW_RELEVANCE_WIDGET.
+                        getDefaultValue()).booleanValue());
 
         // Recovers the user preferences about save suggestions
         boolean saveSuggestions = Preferences.getSharedPreferences().getBoolean(
                 FileManagerSettings.SETTINGS_SAVE_SEARCH_TERMS.getId(),
-                ((Boolean)FileManagerSettings.SETTINGS_SAVE_SEARCH_TERMS.
+                ((Boolean) FileManagerSettings.SETTINGS_SAVE_SEARCH_TERMS.
                         getDefaultValue()).booleanValue());
         if (saveSuggestions) {
             //Save every query for use as recent suggestions
@@ -701,57 +767,31 @@ public class SearchActivity extends Activity
             ((SearchResultAdapter)this.mSearchListView.getAdapter()).dispose();
         }
         this.mResultList = new ArrayList<FileSystemObject>();
-        SearchResultAdapter adapter =
+        mAdapter =
                 new SearchResultAdapter(this,
-                        new ArrayList<SearchResult>(), R.layout.search_item, this.mQuery);
-        this.mSearchListView.setAdapter(adapter);
+                        mAdapterList, R.layout.search_item,
+                        this.mQuery, mIconHolder);
+        this.mSearchListView.setAdapter(mAdapter);
 
         //Set terms
-        this.mSearchTerms.setText(
-                Html.fromHtml(getString(R.string.search_terms, query.getTerms())));
+        if (mMimeTypeCategories == null) {
+            this.mSearchTerms.setText(
+                    Html.fromHtml(getString(R.string.search_terms, query.getTerms())));
+        } else {
+            ArrayList<String> localizedNames = new ArrayList<String>(mMimeTypeCategories.size());
+            for (MimeTypeCategory category : mMimeTypeCategories) {
+                localizedNames
+                        .add(MimeTypeCategory.getFriendlyLocalizedNames(this)[category.ordinal()]);
+            }
+             this.mSearchTerms.setText(
+                     Html.fromHtml(getString(R.string.search_terms, localizedNames)));
+        }
 
         //Now, do the search in background
         this.mSearchListView.post(new Runnable() {
             @Override
             public void run() {
                 try {
-                    //Retrieve the terms of the search
-                    String label = getString(R.string.searching_action_label);
-
-                    //Show a dialog for the progress
-                    SearchActivity.this.mDialog =
-                            new MessageProgressDialog(
-                                    SearchActivity.this,
-                                    0,
-                                    R.string.searching, label, true);
-                    // Initialize the
-                    setProgressMsg(0);
-
-                    // Set the cancel listener
-                    SearchActivity.this.mDialog.setOnCancelListener(
-                            new MessageProgressDialog.OnCancelListener() {
-                                @Override
-                                public boolean onCancel() {
-                                    //User has requested the cancellation of the search
-                                    //Broadcast the cancellation
-                                    if (!SearchActivity.this.mExecutable.isCancelled()) {
-                                        if (SearchActivity.this.mExecutable.cancel()) {
-                                            ListAdapter listAdapter =
-                                                    SearchActivity.
-                                                        this.mSearchListView.getAdapter();
-                                            if (listAdapter != null) {
-                                                SearchActivity.this.toggleResults(
-                                                        listAdapter.getCount() > 0, true);
-                                            }
-                                            return true;
-                                        }
-                                        return false;
-                                    }
-                                    return true;
-                                }
-                            });
-                    SearchActivity.this.mDialog.show();
-
                     // Execute the query (search in background)
                     SearchActivity.this.mExecutable =
                             CommandHelper.findFiles(
@@ -768,23 +808,103 @@ public class SearchActivity extends Activity
                     } catch (Throwable ex2) {
                         /**NON BLOCK**/
                     }
-                    try {
-                        if (SearchActivity.this.mDialog != null) {
-                            SearchActivity.this.mDialog.dismiss();
-                        }
-                    } catch (Throwable ex2) {
-                        /**NON BLOCK**/
-                    }
 
                     //Capture the exception
                     Log.e(TAG, "Search failed", ex); //$NON-NLS-1$
                     DialogHelper.showToast(
                             SearchActivity.this,
                             R.string.search_error_msg, Toast.LENGTH_SHORT);
-                    SearchActivity.this.mSearchListView.setVisibility(View.GONE);
+                    toggleResults(false, true);
                 }
             }
         });
+    }
+
+    private static class ProcessSearchResult extends AsyncTask<FileSystemObject, Void, Boolean> {
+
+        private WeakReference<SearchActivity> mActivity;
+
+        private SearchResult mResult;
+        private DataHolder mHolder;
+
+        public ProcessSearchResult(SearchActivity parent) {
+            super();
+            mActivity = new WeakReference<SearchActivity>(parent);
+        }
+
+        @Override
+        protected Boolean doInBackground(FileSystemObject... params) {
+            SearchActivity activity = mActivity.get();
+            if (activity == null) {
+                return false;
+            }
+
+            FileSystemObject result = params[0];
+            // check against user's display preferences
+            if ( !FileHelper.compliesWithDisplayPreferences(result, null, activity.mChRooted) ) {
+                return false;
+            }
+
+            // resolve sym links
+            FileHelper.resolveSymlink(activity, result);
+
+            // convert to search result
+            mResult = SearchHelper.convertToResult(result, activity.mQuery);
+
+            mHolder = activity.generateDataHolder(mResult);
+
+            return mHolder != null && mResult != null;
+        }
+
+        @Override
+        protected void onPostExecute(Boolean success) {
+            SearchActivity activity = mActivity.get();
+            if (activity == null) {
+                return;
+            }
+            if (success) {
+                // add to adapter
+                activity.mAdapter.addNewItem(mHolder);
+                int progress = activity.mAdapter.resultsSize();
+                activity.toggleResults(progress > 0, false);
+                String foundItems = activity.getResources().getQuantityString(
+                        R.plurals.search_found_items, progress, progress);
+                activity.mSearchFoundItems.setText(activity.getString(
+                        R.string.search_found_items_in_directory,
+                        foundItems, activity.mSearchDirectory));
+            }
+        }
+    }
+
+    /**
+     * Ensures the search result meets user preferences and passes it to the adapter for display
+     *
+     * @param result FileSystemObject that matches the search result criteria
+     */
+    private void showSearchResult(FileSystemObject result) {
+        new ProcessSearchResult(this).execute(result);
+    }
+
+    private DataHolder generateDataHolder(SearchResult result) {
+        //Build the data holder
+        final FileSystemObject fso = result.getFso();
+        final Drawable icon = mIconHolder.getDrawable(
+                MimeTypeHelper.getIcon(this, fso));
+        final CharSequence highlightedName;
+        if (mHighlightTerms) {
+            highlightedName = SearchHelper.getHighlightedName(result, mQuery.getQueries(),
+                    mHighlightColor);
+        } else {
+            highlightedName = SearchHelper.getNonHighlightedName(result);
+        }
+        final String parent = new File(result.getFso().getFullPath()).getParent();
+        Float relevance = mShowRelevanceWidget ? ((float)result.getRelevance() * 100)
+                / SearchResult.MAX_RELEVANCE : null;
+        final MimeTypeHelper.MimeTypeCategory category = MimeTypeHelper.getCategory(this, fso);
+
+        SearchActivity.DataHolder holder = new SearchActivity.DataHolder(result, icon,
+                highlightedName, parent, relevance, category);
+        return holder;
     }
 
     /**
@@ -796,6 +916,12 @@ public class SearchActivity extends Activity
             public void run() {
                 //Toggle results
                 List<SearchResult> list = SearchActivity.this.mRestoreState.getSearchResultList();
+                mAdapterList.clear();
+                for (SearchResult searchResult : list) {
+                    mAdapterList.add(generateDataHolder(searchResult));
+                }
+
+
                 String directory = SearchActivity.this.mRestoreState.getSearchDirectory();
                 SearchActivity.this.toggleResults(list.size() > 0, true);
                 setFoundItems(list.size(), directory);
@@ -824,14 +950,16 @@ public class SearchActivity extends Activity
                     SearchResultAdapter adapter =
                             new SearchResultAdapter(
                                                 SearchActivity.this.mSearchListView.getContext(),
-                                                list,
+                                                mAdapterList,
                                                 R.layout.search_item,
-                                                query);
+                                                query, mIconHolder);
                     SearchActivity.this.mSearchListView.setAdapter(adapter);
                     SearchActivity.this.mSearchListView.setSelection(0);
 
                     SearchActivity.this.mQuery = query;
                     SearchActivity.this.mSearchDirectory = mRestoreState.getSearchDirectory();
+
+                    mStreamingSearchProgress.setVisibility(View.INVISIBLE);
 
                 } catch (Throwable ex) {
                     //Capture the exception
@@ -913,11 +1041,8 @@ public class SearchActivity extends Activity
                             getResources().
                                 getQuantityString(
                                     R.plurals.search_found_items, items, Integer.valueOf(items));
-                    SearchActivity.this.mSearchFoundItems.setText(
-                                            getString(
-                                                R.string.search_found_items_in_directory,
-                                                foundItems,
-                                                directory));
+                    SearchActivity.this.mSearchFoundItems.setText(String.format(mSearchFoundString,
+                            foundItems, directory));
                 }
             });
         }
@@ -927,14 +1052,11 @@ public class SearchActivity extends Activity
      * {@inheritDoc}
      */
     @Override
-    public boolean onKeyUp(int keyCode, KeyEvent event) {
-        switch (keyCode) {
-            case KeyEvent.KEYCODE_BACK:
-                back(true, null, false);
-                return true;
-            default:
-                return super.onKeyUp(keyCode, event);
-        }
+    public void onBackPressed() {
+       if (mExecutable != null) {
+            mExecutable.end();
+       }
+       back(true, null, false);
     }
 
     /**
@@ -944,6 +1066,10 @@ public class SearchActivity extends Activity
     public boolean onOptionsItemSelected(MenuItem item) {
        switch (item.getItemId()) {
           case android.R.id.home:
+              // release Console lock held by the async search task
+              if (mExecutable != null) {
+                  mExecutable.end();
+              }
               back(true, null, false);
               return true;
           default:
@@ -956,8 +1082,14 @@ public class SearchActivity extends Activity
      */
     @Override
     public void onItemClick(AdapterView<?> parent, View view, int position, long id) {
+        // cancel search query if in progress
+        // *need* to do this as the async query holds a lock on the Console and we need the Console
+        // to gather additional file info in order to process the click event
+        if (mSearchInProgress) mExecutable.end();
+
         try {
-            SearchResult result = ((SearchResultAdapter)parent.getAdapter()).getItem(position);
+            SearchResult result = ((SearchResultAdapter)parent.getAdapter()).getItem(position)
+                    .getSearchResult();
             FileSystemObject fso = result.getFso();
             if (fso instanceof Directory) {
                 back(false, fso, false);
@@ -971,12 +1103,68 @@ public class SearchActivity extends Activity
                 fso = symlink.getLinkRef();
             }
 
-            // Open the file with the preferred registered app
+            // special treatment for video files
+            // all of the video files in the current search will also be sent as an extra in the
+            // intent along with the item that was clicked
+            MimeTypeCategory fileCategory = MimeTypeHelper.getCategoryFromExt(this,
+                    FileHelper.getExtension(fso), fso.getFullPath());
+            if (fileCategory == MimeTypeCategory.VIDEO) {
+
+                ArrayList<FileSystemObject> filteredList = filterSearchResults(fileCategory);
+                ArrayList<Uri> uris = new ArrayList<Uri>(filteredList.size());
+
+                for (FileSystemObject f : filteredList) {
+                    uris.add(f.getFileUri());
+                }
+
+                Intent intent = new Intent();
+                intent.setAction(Intent.ACTION_VIEW);
+                intent.setDataAndType(fso.getFileUri(), MimeTypeHelper.getMimeType(this, fso));
+                if (filteredList.size() > 1) {
+                    intent.putParcelableArrayListExtra("EXTRA_FILE_LIST", uris);
+                }
+
+                if (DEBUG) {
+                    Log.i(TAG, "video intent : " + intent);
+                }
+
+                try {
+                    startActivity(intent);
+                } catch(ActivityNotFoundException e) {
+                    Log.e(TAG, "ActivityNotFoundException when opening a video file");
+                    Toast.makeText(this, R.string.activity_not_found_exception, Toast.LENGTH_SHORT);
+                }
+
+                return;
+            }
+
+            // for other files, open them with their preferred registered app
             back(false, fso, false);
 
         } catch (Throwable ex) {
             ExceptionUtil.translateException(this.mSearchListView.getContext(), ex);
         }
+    }
+
+    /**
+     * Returns a subset of the search results falling into the given category
+     * @param category MimeTypeCategory
+     * @return list of FileSystemObjects that
+     */
+    private ArrayList<FileSystemObject> filterSearchResults(MimeTypeCategory category) {
+        ArrayList<FileSystemObject> filteredList = new ArrayList<FileSystemObject>();
+
+        if (mAdapter.getCount() < 1) return filteredList;
+
+        for (FileSystemObject fso : mAdapter.getFiles()) {
+            if (MimeTypeHelper.getCategoryFromExt(this,
+                                                  FileHelper.getExtension(fso),
+                                                  fso.getFullPath()) == category) {
+                filteredList.add(fso);
+            }
+        }
+
+        return filteredList;
     }
 
     /**
@@ -988,7 +1176,7 @@ public class SearchActivity extends Activity
 
         // Get the adapter, the search result and the fso
         SearchResultAdapter adapter = ((SearchResultAdapter)parent.getAdapter());
-        SearchResult searchResult = adapter.getItem(position);
+        SearchResult searchResult = adapter.getItem(position).getSearchResult();
         FileSystemObject fso = searchResult.getFso();
 
         // Open the actions menu
@@ -1038,8 +1226,7 @@ public class SearchActivity extends Activity
         if (adapter != null) {
             int pos = adapter.getPosition(fso);
             if (pos != -1) {
-                SearchResult sr = adapter.getItem(pos);
-                adapter.remove(sr);
+                adapter.remove(adapter.getItem(pos));
             }
 
             // Toggle resultset?
@@ -1062,7 +1249,7 @@ public class SearchActivity extends Activity
                 FileSystemObject fso = (FileSystemObject)o;
                 int pos = adapter.getPosition(fso);
                 if (pos >= 0) {
-                    SearchResult sr = adapter.getItem(pos);
+                    SearchResult sr = adapter.getItem(pos).getSearchResult();
                     sr.setFso(fso);
                 }
             } else if (o == null) {
@@ -1073,9 +1260,12 @@ public class SearchActivity extends Activity
                 for (int i = 0; i < cc; i++) {
                     this.mResultList.add(results.get(i).getFso());
                 }
-                drawResults();
             }
         }
+    }
+
+    public void onClearCache(Object o) {
+        // ignore
     }
 
     /**
@@ -1092,7 +1282,7 @@ public class SearchActivity extends Activity
     @Override
     public void onRequestRemove(Object o, boolean clearSelection) {
         if (o instanceof FileSystemObject) {
-            removeItem((FileSystemObject)o);
+            removeItem((FileSystemObject) o);
         }
     }
 
@@ -1102,8 +1292,12 @@ public class SearchActivity extends Activity
     @Override
     public void onNavigateTo(Object o) {
         if (o instanceof FileSystemObject) {
-            back(false, (FileSystemObject)o, true);
+            back(false, (FileSystemObject) o, true);
         }
+    }
+
+    public void onCancel() {
+        // nop
     }
 
     /**
@@ -1120,10 +1314,6 @@ public class SearchActivity extends Activity
         boolean finish = true;
         if (cancelled) {
             final Intent intent =  new Intent();
-            if (SearchActivity.this.mDrawingSearchResultTask != null
-                    && SearchActivity.this.mDrawingSearchResultTask.isRunning()) {
-                SearchActivity.this.mDrawingSearchResultTask.cancel(true);
-            }
             if (this.mRestoreState != null) {
                 Bundle bundle = new Bundle();
                 bundle.putParcelable(NavigationActivity.EXTRA_SEARCH_LAST_SEARCH_DATA,
@@ -1180,17 +1370,19 @@ public class SearchActivity extends Activity
      * Method invoked when the activity needs to exit
      */
     private void exit() {
+        finish();
+    }
+
+    private void recycle() {
         if (this.mSearchListView.getAdapter() != null) {
             ((SearchResultAdapter)this.mSearchListView.getAdapter()).dispose();
         }
-        finish();
     }
 
     /**
      * Method that navigate to the file system used the intent (NavigationActivity)
      *
      * @param fso The file system object to navigate to
-     * @param intent The intent used to navigate to
      * @return boolean If the action implies finish this activity
      */
     boolean navigateTo(FileSystemObject fso) {
@@ -1219,25 +1411,6 @@ public class SearchActivity extends Activity
     }
 
     /**
-     * Method that draw the results in the listview
-     * @hide
-     */
-    void drawResults() {
-        //Toggle results
-        this.toggleResults(this.mResultList.size() > 0, true);
-        setFoundItems(this.mResultList.size(), this.mSearchDirectory);
-
-        //Create the task for drawing the data
-        this.mDrawingSearchResultTask =
-                                new SearchResultDrawingAsyncTask(
-                                        this.mSearchListView,
-                                        this.mSearchWaiting,
-                                        this.mResultList,
-                                        this.mQuery);
-        this.mDrawingSearchResultTask.execute();
-    }
-
-    /**
      * Method that creates a {@link SearchInfoParcelable} reference from
      * the current data.
      *
@@ -1249,21 +1422,6 @@ public class SearchActivity extends Activity
                 ((SearchResultAdapter)this.mSearchListView.getAdapter()).getData(),
                 mQuery);
         return parcel;
-    }
-
-    /**
-     * Method that set the progress of the search
-     *
-     * @param progress The progress
-     * @hide
-     */
-    void setProgressMsg(int progress) {
-        String msg =
-                getResources().getQuantityString(
-                        R.plurals.search_found_items,
-                        progress,
-                        Integer.valueOf(progress));
-        SearchActivity.this.mDialog.setProgress(Html.fromHtml(msg));
     }
 
     /**
@@ -1290,6 +1448,7 @@ public class SearchActivity extends Activity
         theme.setTextColor(this, (TextView)v, "text_color"); //$NON-NLS-1$
         v = findViewById(R.id.search_status_query_terms);
         theme.setTextColor(this, (TextView)v, "text_color"); //$NON-NLS-1$
+
         //ListView
         if (this.mSearchListView.getAdapter() != null) {
             ((SearchResultAdapter)this.mSearchListView.getAdapter()).notifyDataSetChanged();
@@ -1297,6 +1456,110 @@ public class SearchActivity extends Activity
         this.mSearchListView.setDivider(
                 theme.getDrawable(this, "horizontal_divider_drawable")); //$NON-NLS-1$
         this.mSearchListView.invalidate();
+    }
+
+    private class SearchResultFilterTask extends AsyncTask<MimeTypeCategory, Void,
+            List<DataHolder>> {
+
+        @Override
+        protected List<DataHolder> doInBackground(MimeTypeCategory... params) {
+            final MimeTypeCategory category = params.length == 0
+                    ? MimeTypeCategory.NONE : params[0];
+
+            List<DataHolder> results = new ArrayList<DataHolder>();
+            // Are we in ChRooted environment?
+            boolean chRooted =
+                    FileManagerApplication.getAccessMode().compareTo(AccessMode.SAFE) == 0;
+
+            List<SearchResult> newResults = SearchHelper.convertToResults(
+                    FileHelper.applyUserPreferences(
+                            mResultList, null, true, chRooted),
+                    new Query().fillSlots(mQuery.getQueries()));
+
+            for (SearchResult result : newResults) {
+                // Only show results that are within our category, or all if no filter is set
+                if (MimeTypeHelper.MimeTypeCategory.NONE.equals(category)
+                        || MimeTypeHelper.getCategory(SearchActivity.this,
+                        result.getFso()).equals(category)) {
+                    results.add(generateDataHolder(result));
+                }
+            }
+            return results;
+        }
+
+        @Override
+        protected void onPostExecute(List<DataHolder> results) {
+            if (!isResumed()) {
+                return;
+            }
+            mAdapterList.clear();
+            mAdapterList.addAll(results);
+            mAdapter.notifyDataSetChanged();
+
+            String foundItems = getResources().getQuantityString(R.plurals.search_found_items,
+                    results.size(), results.size());
+            mSearchFoundItems.setText(String.format(mSearchFoundString,
+                    foundItems, mSearchDirectory));
+
+        }
+    }
+
+    @Override
+    public void onItemSelected(AdapterView<?> adapterView, View view, int i, long l) {
+        if (mResultList != null && !mResultList.isEmpty()) {
+            new SearchResultFilterTask().execute(MimeTypeHelper.MimeTypeCategory.values()[i]);
+        }
+    }
+
+    @Override
+    public void onNothingSelected(AdapterView<?> adapterView) {
+        //ignore
+    }
+
+    /**
+     * A class that holds the full data information.
+     */
+    public static class DataHolder {
+        private SearchResult mSearchResult;
+        Drawable mDwIcon;
+        CharSequence mName;
+        String mParentDir;
+        Float mRelevance;
+        MimeTypeCategory mMimeTypeCategory;
+
+        public DataHolder(SearchResult result, Drawable icon, CharSequence name, String parentDir,
+                          Float revelence, MimeTypeCategory category) {
+            mSearchResult = result;
+            mDwIcon = icon;
+            mName = name;
+            mParentDir = parentDir;
+            mRelevance = revelence;
+            mMimeTypeCategory = category;
+        }
+
+        public SearchResult getSearchResult() {
+            return mSearchResult;
+        }
+
+        public Drawable getDwIcon() {
+            return mDwIcon;
+        }
+
+        public CharSequence getName() {
+            return mName;
+        }
+
+        public String getParentDir() {
+            return mParentDir;
+        }
+
+        public Float getRelevance() {
+            return mRelevance;
+        }
+
+        public MimeTypeCategory getMimeTypeCategory() {
+            return mMimeTypeCategory;
+        }
     }
 }
 

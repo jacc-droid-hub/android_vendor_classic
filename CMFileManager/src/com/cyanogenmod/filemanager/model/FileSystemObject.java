@@ -409,4 +409,16 @@ public abstract class FileSystemObject implements Serializable, Comparable<FileS
                 + "]"; //$NON-NLS-1$
     }
 
+
+    /**
+     * Method that returns the file:// uri of this object
+     *
+     * @return Uri The uri
+     */
+    public android.net.Uri getFileUri() {
+        return new android.net.Uri.Builder()
+                .scheme(android.content.ContentResolver.SCHEME_FILE)
+                .path(getFullPath())
+                .build();
+    }
 }
