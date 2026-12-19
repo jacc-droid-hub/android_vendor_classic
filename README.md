@@ -34,7 +34,7 @@ All Apache 2.0; each directory keeps its own NOTICE/licence files.
 - Mount points come from `/proc/mounts`. Toybox `mount` prints `dev on dir type t (opts)`, which the parser (written for `/proc/mounts` lines) rejected, so nothing on a read-only mount could be changed.
 - Mount points match whole path components. On system-as-root `/system` is part of `/`, and a plain prefix match put `/system/...` under `/sys`.
 - Theme is chosen right on the settings page: System default (the default; dark while the system's dark theme is on), Light or Dark, instead of the swipe-through theme picker on a page of its own. The launch window follows the system's dark theme too, so the app no longer opens with a light flash.
-- Renamed to CM Files. Icons are 4.3's (cm-10.2): the glossy teal app, editor, settings and folder icons, which 4.4 had replaced with flat blue ones. The adaptive launcher icon is the 4.3 icon laid out like the stock Files icon: enlarged, running off the right and bottom with the ring whole, on teal (`mipmap-*/ic_launcher_foreground.png`, rendered from the xhdpi PNG). The title bar shows the plain 4.3 icon.
+- Renamed to CM Files. Icons are 4.3's (cm-10.2): the glossy teal app, editor, settings and folder icons, which 4.4 had replaced with flat blue ones. The adaptive launcher icon is the 4.3 icon laid out like the stock Files icon: enlarged, running off the right and bottom with the ring whole, on teal. The title bar shows the plain 4.3 icon. All of these are exported at every density, up to xxxhdpi, from a vector redraw of the 4.3 icon kept in `CMFileManager/art/`.
 - Ported from CM 12.0/12.1 (Android 5.0/5.1), kept in the 4.4 look:
 
   | Upstream | Change |
