@@ -18,6 +18,7 @@ package com.cyanogenmod.filemanager.activities.preferences;
 
 import android.content.Context;
 import android.os.Bundle;
+import android.preference.ListPreference;
 import android.preference.Preference;
 import android.preference.Preference.OnPreferenceChangeListener;
 import android.util.Log;
@@ -25,7 +26,7 @@ import android.util.Log;
 import com.cyanogenmod.filemanager.R;
 import com.cyanogenmod.filemanager.preferences.FileManagerSettings;
 import com.cyanogenmod.filemanager.preferences.Preferences;
-import com.cyanogenmod.filemanager.ui.preferences.ThemeSelectorPreference;
+import com.cyanogenmod.filemanager.ui.ThemeManager;
 
 /**
  * A class that manages the theme selection
@@ -36,7 +37,7 @@ public class ThemesPreferenceFragment extends TitlePreferenceFragment {
 
     private static final boolean DEBUG = false;
 
-    private ThemeSelectorPreference mThemeSelector;
+    private ListPreference mThemeSelector;
 
     private final OnPreferenceChangeListener mOnChangeListener =
             new OnPreferenceChangeListener() {
@@ -49,6 +50,9 @@ public class ThemesPreferenceFragment extends TitlePreferenceFragment {
                             key,
                             String.valueOf(newValue)));
             }
+            // Applies it and tells the open activities (INTENT_THEME_CHANGED)
+            ThemeManager.setCurrentTheme(getActivity().getApplicationContext(),
+                    (String) newValue);
             return true;
         }
     };
@@ -70,7 +74,7 @@ public class ThemesPreferenceFragment extends TitlePreferenceFragment {
 
         // Theme selector
         this.mThemeSelector =
-                (ThemeSelectorPreference)findPreference(
+                (ListPreference)findPreference(
                         FileManagerSettings.SETTINGS_THEME.getId());
         this.mThemeSelector.setOnPreferenceChangeListener(this.mOnChangeListener);
     }

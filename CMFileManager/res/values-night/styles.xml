@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The launch preview window follows the system's dark theme (see values/styles.xml), with
+     the dark theme's own background and title bar so the app draws over it seamlessly. -->
+<resources>
+    <style name="FileManager.Theme.Launch" parent="@style/FileManager.Theme.Holo">
+        <item name="android:windowBackground">@drawable/dark_background</item>
+        <item name="android:actionBarStyle">@style/FileManager.Widget.ActionBar.Launch</item>
+    </style>
+    <style name="FileManager.Widget.ActionBar.Launch" parent="@android:style/Widget.Holo.ActionBar">
+        <item name="android:background">@drawable/dark_titlebar</item>
+    </style>
+</resources>

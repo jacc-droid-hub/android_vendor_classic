@@ -16,7 +16,7 @@
 -->
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <!-- The name of the app -->
-    <string name="app_name">File Manager</string>
+    <string name="app_name">CM Files</string>
     <!-- The description of the app -->
     <string name="app_description">A CyanogenMod file manager</string>
 
@@ -603,6 +603,17 @@
     <string name="pref_editor">Editor options</string>
     <!-- Preferences - Themes title -->
     <string name="pref_themes">Themes</string>
+    <string name="pref_theme">Theme</string>
+    <string-array name="pref_theme_entries">
+        <item>System default</item>
+        <item>Light</item>
+        <item>Dark</item>
+    </string-array>
+    <string-array name="pref_theme_values" translatable="false">
+        <item>system</item>
+        <item>com.cyanogenmod.filemanager:light</item>
+        <item>com.cyanogenmod.filemanager:dark</item>
+    </string-array>
     <!-- Preferences - About title -->
     <string name="pref_about">About</string>
     <!-- Preferences - About summary -->

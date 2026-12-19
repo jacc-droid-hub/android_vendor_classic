@@ -72,6 +72,26 @@ public final class ThemeManager {
     /**
      * @hide
      */
+    /** Theme setting that follows the system's dark theme (Settings > Display > Dark theme). */
+    public static final String SYSTEM_THEME = "system"; //$NON-NLS-1$
+    /** The built-in themes. */
+    public static final String LIGHT_THEME = "com.cyanogenmod.filemanager:light"; //$NON-NLS-1$
+    public static final String DARK_THEME = "com.cyanogenmod.filemanager:dark"; //$NON-NLS-1$
+
+    /**
+     * The theme a setting stands for: "system" is the dark theme while the system's dark theme
+     * is on, the light one otherwise.
+     */
+    public static String resolveTheme(Context ctx, String theme) {
+        if (theme == null || SYSTEM_THEME.equals(theme)) {
+            final int night = ctx.getResources().getConfiguration().uiMode
+                    & android.content.res.Configuration.UI_MODE_NIGHT_MASK;
+            return night == android.content.res.Configuration.UI_MODE_NIGHT_YES
+                    ? DARK_THEME : LIGHT_THEME;
+        }
+        return theme;
+    }
+
     static Theme mDefaultTheme;
     private static Theme mCurrentTheme;
 
@@ -99,7 +119,7 @@ public final class ThemeManager {
         if (mDefaultTheme == null) {
             // Use the default theme
             mDefaultTheme = new Theme();
-            String themeSettings = (String)FileManagerSettings.SETTINGS_THEME.getDefaultValue();
+            String themeSettings = LIGHT_THEME;
             mDefaultTheme.mPackage =
                     themeSettings.substring(0, themeSettings.indexOf(":")); //$NON-NLS-1$
             mDefaultTheme.mId =
@@ -124,6 +144,7 @@ public final class ThemeManager {
     public static synchronized boolean setCurrentTheme(Context ctx, String theme) {
         // Retrieve the available themes
         List<Theme> themes = getAvailableThemes(ctx);
+        theme = resolveTheme(ctx, theme);
         String themePackage = theme.substring(0, theme.indexOf(":")); //$NON-NLS-1$
         String themeId = theme.substring(theme.indexOf(":") + 1); //$NON-NLS-1$
         int cc = themes.size();

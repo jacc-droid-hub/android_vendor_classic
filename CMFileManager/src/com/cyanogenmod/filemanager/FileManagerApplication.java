@@ -22,6 +22,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.ApplicationInfo;
+import android.content.res.Configuration;
 import android.util.Log;
 
 import com.cyanogenmod.filemanager.console.Console;
@@ -173,6 +174,23 @@ public final class FileManagerApplication extends Application {
     /**
      * {@inheritDoc}
      */
+    /**
+     * "System default" theme: switch with the system's dark theme. The activities restart for
+     * the uiMode change and pick up the new current theme.
+     */
+    @Override
+    public void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        String value = Preferences.getSharedPreferences().getString(
+                FileManagerSettings.SETTINGS_THEME.getId(),
+                (String) FileManagerSettings.SETTINGS_THEME.getDefaultValue());
+        if (ThemeManager.SYSTEM_THEME.equals(value)) {
+            ThemeManager.setCurrentTheme(getApplicationContext(), value);
+            ThemeManager.getCurrentTheme(getApplicationContext())
+                    .setBaseTheme(getApplicationContext(), false);
+        }
+    }
+
     @Override
     public void onCreate() {
         if (DEBUG) {

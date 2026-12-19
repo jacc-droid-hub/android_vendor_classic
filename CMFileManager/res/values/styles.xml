@@ -24,6 +24,10 @@
     </style>
     <style name="FileManager.Theme.Holo" parent="@android:style/Theme.Holo"></style>
 
+    <!-- The app's manifest theme, which the launch preview window uses before the app picks its
+         theme: light here, dark in values-night, so "System default" opens without a flash. -->
+    <style name="FileManager.Theme.Launch" parent="@style/FileManager.Theme.Holo.Light" />
+
     <!-- A theme with overlay -->
     <style name="FileManager.Theme.Holo.Light.Overlay" parent="@style/FileManager.Theme.Holo.Light">
         <item name="android:windowIsTranslucent">true</item>

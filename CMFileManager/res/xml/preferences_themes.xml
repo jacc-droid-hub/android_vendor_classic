@@ -22,11 +22,15 @@
       android:key="themes_selection"
       android:title="@string/pref_themes_selection_category">
 
-      <!-- Themes selector -->
-      <com.cyanogenmod.filemanager.ui.preferences.ThemeSelectorPreference
+      <!-- Theme: follow the system, or always light or dark -->
+      <ListPreference
         android:key="cm_filemanager_theme"
         android:persistent="true"
-        android:defaultValue="com.cyanogenmod.filemanager:light" />
+        android:title="@string/pref_theme"
+        android:summary="%s"
+        android:entries="@array/pref_theme_entries"
+        android:entryValues="@array/pref_theme_values"
+        android:defaultValue="system" />
 
     </PreferenceCategory>
 
