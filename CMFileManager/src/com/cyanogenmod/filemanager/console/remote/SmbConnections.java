@@ -1,5 +1,6 @@
 package com.cyanogenmod.filemanager.console.remote;
 
+import android.os.SystemClock;
 import android.text.TextUtils;
 import android.util.Log;
 
@@ -29,12 +30,23 @@ public final class SmbConnections {
     private static final SMBClient CLIENT = new SMBClient(SmbConfig.builder()
             // BouncyCastle, plus MD4 and AES-CMAC that Android's copy of it lacks
             .withSecurityProvider(new SmbSecurityProvider())
-            .withTimeout(30, TimeUnit.SECONDS)
-            .withSoTimeout(60, TimeUnit.SECONDS)
+            // Each request gives up after 15 s. No socket read timeout: smbj treats one as
+            // a dead connection, so an idle minute would drop it and then hang a minute
+            // trying to log off over it
+            .withTimeout(15, TimeUnit.SECONDS)
+            .withSoTimeout(0, TimeUnit.SECONDS)
             .withMultiProtocolNegotiate(true)
             .build());
 
     private static final Map<String, DiskShare> sOpen = new HashMap<String, DiskShare>();
+    private static final Map<String, Long> sLastUsed = new HashMap<String, Long>();
+
+    /**
+     * Servers drop idle sessions without telling us (Windows after 15 minutes, Samba as
+     * configured), and a request on such a connection only fails after the 15 s timeout.
+     * Start afresh instead when a connection has sat idle this long.
+     */
+    private static final long MAX_IDLE_MS = 4 * 60 * 1000L;
 
     private SmbConnections() {
     }
@@ -42,14 +54,22 @@ public final class SmbConnections {
     /** The open share for a saved one, connecting and logging in if needed */
     public static DiskShare get(RemoteShare share) throws IOException {
         synchronized (sOpen) {
+            final long now = SystemClock.elapsedRealtime();
             DiskShare ds = sOpen.get(share.id);
+            Long last = sLastUsed.get(share.id);
+            if (ds != null && last != null && now - last > MAX_IDLE_MS) {
+                closeQuietly(ds);
+                ds = null;
+            }
             if (ds != null && ds.isConnected()
                     && ds.getTreeConnect().getSession().getConnection().isConnected()) {
+                sLastUsed.put(share.id, now);
                 return ds;
             }
             sOpen.remove(share.id);
             ds = open(share);
             sOpen.put(share.id, ds);
+            sLastUsed.put(share.id, now);
             return ds;
         }
     }
@@ -59,14 +79,28 @@ public final class SmbConnections {
         DiskShare ds;
         synchronized (sOpen) {
             ds = sOpen.remove(share.id);
+            sLastUsed.remove(share.id);
         }
         if (ds != null) {
-            try {
-                ds.getTreeConnect().getSession().getConnection().close(true);
-            } catch (Exception e) {
-                // Already gone
-            }
+            closeQuietly(ds);
         }
+    }
+
+    /**
+     * Closes the connection without logging off over a link that may be dead, on its own
+     * thread (callers include the UI thread)
+     */
+    private static void closeQuietly(final DiskShare ds) {
+        new Thread("SmbClose") { //$NON-NLS-1$
+            @Override
+            public void run() {
+                try {
+                    ds.getTreeConnect().getSession().getConnection().close(true);
+                } catch (Exception e) {
+                    // Already gone
+                }
+            }
+        }.start();
     }
 
     /** Connects and logs in to a share, for a saved share or to test new settings */

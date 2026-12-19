@@ -128,6 +128,16 @@ public class RemoteFile {
         T run(DiskShare ds) throws IOException;
     }
 
+    private static boolean isTimeout(Throwable t) {
+        for (int i = 0; t != null && i < 10; i++, t = t.getCause()) {
+            if (t instanceof java.util.concurrent.TimeoutException
+                    || t instanceof java.net.SocketTimeoutException) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** Runs an operation on the share; on a dropped connection reconnects and tries once more */
     private <T> T call(Op<T> op) throws IOException {
         try {
@@ -138,6 +148,11 @@ public class RemoteFile {
             RemoteShare share = getShare();
             if (share == null) throw e;
             SmbConnections.drop(share);
+            if (isTimeout(e)) {
+                // The server isn't answering (network gone?): trying again only doubles
+                // the wait
+                throw new IOException("The server isn't answering", e); //$NON-NLS-1$
+            }
             try {
                 return op.run(disk());
             } catch (SMBApiException e2) {

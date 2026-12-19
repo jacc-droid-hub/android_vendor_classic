@@ -59,6 +59,9 @@ public class RemoteConsole extends VirtualMountPointConsole {
 
     private static RemoteConsole sConsole;
 
+    /** Longest the UI thread waits on the network; Android calls an app frozen after 5 s */
+    private static final long MAX_UI_WAIT_MS = 4000L;
+
     private final int mBufferSize;
     private final Identity mIdentity;
 
@@ -216,7 +219,8 @@ public class RemoteConsole extends VirtualMountPointConsole {
             }.start();
         } else if (Looper.myLooper() == Looper.getMainLooper()) {
             // Some app code asks for file info on the UI thread, where Android forbids the
-            // network: do it on a worker thread and wait for it
+            // network: do it on a worker thread and wait for it, but not long enough for
+            // an "app isn't responding" dialog (a lost network takes 15 s to notice)
             final Exception[] error = new Exception[1];
             Thread t = new Thread("RemoteSync") { //$NON-NLS-1$
                 @Override
@@ -230,10 +234,16 @@ public class RemoteConsole extends VirtualMountPointConsole {
             };
             t.start();
             try {
-                t.join();
+                t.join(MAX_UI_WAIT_MS);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
                 throw new ExecutionException("interrupted", e); //$NON-NLS-1$
+            }
+            if (t.isAlive()) {
+                Log.w(TAG, "Gave up waiting on the UI thread for " //$NON-NLS-1$
+                        + program.getClass().getSimpleName());
+                throw new OperationTimeoutException(MAX_UI_WAIT_MS,
+                        program.getClass().getSimpleName());
             }
             Exception e = error[0];
             if (e instanceof NoSuchFileOrDirectory) throw (NoSuchFileOrDirectory) e;

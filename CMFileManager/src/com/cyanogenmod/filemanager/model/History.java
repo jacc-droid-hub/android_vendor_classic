@@ -58,7 +58,7 @@ public class History implements Serializable, Comparable<History> {
                         "%s%s/%s", //$NON-NLS-1$
                         "content://", //$NON-NLS-1$
                         BookmarksContentProvider.AUTHORITY,
-                        "/history")); //$NON-NLS-1$
+                        "history")); //$NON-NLS-1$
 
         /**
          * The title of the history

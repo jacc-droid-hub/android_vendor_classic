@@ -105,9 +105,11 @@ public class WriteCommand extends Program implements WriteExecutable {
      */
     @Override
     public void execute() throws NoSuchFileOrDirectory, ExecutionException {
-        synchronized (this.mSync) {
+        // createOutputStream() waits on mWriteSync for this; notifying mSync instead
+        // left every write waiting out the full timeout first
+        synchronized (this.mWriteSync) {
             this.mReady = true;
-            this.mSync.notify();
+            this.mWriteSync.notifyAll();
         }
 
         if (isTrace()) {
