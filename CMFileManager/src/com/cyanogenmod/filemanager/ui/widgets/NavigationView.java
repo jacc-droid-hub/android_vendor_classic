@@ -34,6 +34,10 @@ import android.widget.ListView;
 import android.widget.RelativeLayout;
 import android.widget.Toast;
 
+import com.cyanogenmod.filemanager.activities.NavigationActivity;
+import com.cyanogenmod.filemanager.console.remote.RemoteConsole;
+import com.cyanogenmod.filemanager.console.remote.RemoteShare;
+import com.cyanogenmod.filemanager.ui.dialogs.RemoteShareDialog;
 import com.cyanogenmod.filemanager.FileManagerApplication;
 import com.cyanogenmod.filemanager.R;
 import com.cyanogenmod.filemanager.adapters.FileSystemObjectAdapter;
@@ -1020,6 +1024,23 @@ BreadcrumbListener, OnSelectionChangedListener, OnSelectionListener, OnRequestRe
             final String newDir, final boolean addToHistory,
             final boolean reload, final boolean useCurrent,
             final SearchInfoParcelable searchInfo, final FileSystemObject scrollTo) {
+        // Network shares: with none saved yet, ask for one first (like secure storage asks
+        // for its password), then open it
+        RemoteConsole rc = RemoteConsole.peekInstance();
+        if (rc != null && newDir != null && rc.isRemoteResource(newDir)
+                && RemoteShare.getAll(getContext()).isEmpty()) {
+            new RemoteShareDialog(getContext(), null, new RemoteShareDialog.OnSavedListener() {
+                @Override
+                public void onSaved(RemoteShare share) {
+                    if (getContext() instanceof NavigationActivity) {
+                        ((NavigationActivity) getContext()).refreshDrawerBookmarks();
+                    }
+                    changeCurrentDir(rc.getMountPointPath() + File.separator + share.name,
+                            addToHistory, reload, false, searchInfo, null);
+                }
+            }).show();
+            return;
+        }
         NavigationTask task = new NavigationTask(useCurrent, addToHistory, reload,
                 searchInfo, scrollTo);
         task.executeOnExecutor(AsyncTask.SERIAL_EXECUTOR, newDir);

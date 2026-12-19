@@ -64,3 +64,16 @@
 -keep public class libtruezip.** {
   public protected *;
 }
+
+# SMB (smbj): keep the libraries whole. mbassador finds its event handlers by
+# reflection and smbj loads its security providers by name.
+-keep class com.hierynomus.** { *; }
+-keep class net.engio.mbassy.** { *; }
+-keep class org.bouncycastle.** { *; }
+-keep class org.slf4j.** { *; }
+-dontwarn com.hierynomus.**
+-dontwarn net.engio.mbassy.**
+-dontwarn org.bouncycastle.**
+-dontwarn org.slf4j.**
+-dontwarn javax.el.**
+-dontwarn de.odysseus.el.**

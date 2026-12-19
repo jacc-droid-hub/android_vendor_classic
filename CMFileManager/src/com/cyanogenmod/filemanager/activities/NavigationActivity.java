@@ -78,6 +78,7 @@ import com.cyanogenmod.filemanager.console.InsufficientPermissionsException;
 import com.cyanogenmod.filemanager.console.NoSuchFileOrDirectory;
 import com.cyanogenmod.filemanager.console.VirtualConsole;
 import com.cyanogenmod.filemanager.console.VirtualMountPointConsole;
+import com.cyanogenmod.filemanager.console.remote.RemoteShare;
 import com.cyanogenmod.filemanager.console.secure.SecureConsole;
 import com.cyanogenmod.filemanager.listeners.OnHistoryListener;
 import com.cyanogenmod.filemanager.listeners.OnRequestRefreshListener;
@@ -956,30 +957,26 @@ public class NavigationActivity extends Activity
             /** Called when a drawer has settled in a completely closed state. */
             public void onDrawerClosed(View view) {
                 super.onDrawerClosed(view);
-                getActionBar().setDisplayOptions(
-                        ActionBar.DISPLAY_SHOW_CUSTOM
-                                | ActionBar.DISPLAY_SHOW_HOME);
-                getActionBar().setDisplayHomeAsUpEnabled(true);
-                getActionBar().setHomeButtonEnabled(true);
+                showDrawerTitle(false, 1f);
             }
 
             /** Called when a drawer has settled in a completely open state. */
             public void onDrawerOpened(View drawerView) {
                 super.onDrawerOpened(drawerView);
-                getActionBar().setDisplayOptions(
-                        ActionBar.DISPLAY_SHOW_TITLE
-                                | ActionBar.DISPLAY_SHOW_HOME);
-                getActionBar().setDisplayHomeAsUpEnabled(true);
-                getActionBar().setHomeButtonEnabled(true);
+                showDrawerTitle(true, 1f);
+            }
 
-                // change ActionBar title text color
-                Theme theme = ThemeManager
-                        .getCurrentTheme(NavigationActivity.this);
-                // get ActionBar title TextView id
-                int titleId = Resources.getSystem().getIdentifier(
-                        "action_bar_title", "id", "android");
-                TextView v = (TextView) findViewById(titleId);
-                theme.setTextColor(NavigationActivity.this, v, "text_color"); //$NON-NLS-1$
+            /**
+             * Cross-fades the breadcrumb and the app title while the drawer slides: the
+             * breadcrumb fades out over the first half, the title fades in over the second.
+             */
+            public void onDrawerSlide(View drawerView, float offset) {
+                super.onDrawerSlide(drawerView, offset);
+                if (offset >= 0.5f) {
+                    showDrawerTitle(true, (offset - 0.5f) * 2f);
+                } else {
+                    showDrawerTitle(false, 1f - offset * 2f);
+                }
             }
         };
 
@@ -1359,6 +1356,43 @@ public class NavigationActivity extends Activity
     /**
      * Method that initializes the bookmarks.
      */
+    // Whether the action bar shows the app title (drawer open) or the breadcrumb
+    private Boolean mDrawerTitleShown;
+
+    /**
+     * Shows the app title (drawer open) or the breadcrumb (drawer closed) in the action bar,
+     * with the given opacity.
+     */
+    void showDrawerTitle(boolean title, float alpha) {
+        ActionBar ab = getActionBar();
+        if (ab == null) return;
+        if (mDrawerTitleShown == null || mDrawerTitleShown.booleanValue() != title) {
+            mDrawerTitleShown = Boolean.valueOf(title);
+            ab.setDisplayOptions((title ? ActionBar.DISPLAY_SHOW_TITLE
+                    : ActionBar.DISPLAY_SHOW_CUSTOM) | ActionBar.DISPLAY_SHOW_HOME);
+            ab.setDisplayHomeAsUpEnabled(true);
+            ab.setHomeButtonEnabled(true);
+        }
+        int titleId = Resources.getSystem().getIdentifier("action_bar_title", "id", "android"); //$NON-NLS-1$ //$NON-NLS-2$
+        TextView v = (TextView) findViewById(titleId);
+        if (title) {
+            if (v != null) {
+                // The title's colour follows the app theme
+                Theme theme = ThemeManager.getCurrentTheme(this);
+                theme.setTextColor(this, v, "text_color"); //$NON-NLS-1$
+                v.setAlpha(alpha);
+            }
+        } else {
+            View custom = ab.getCustomView();
+            if (custom != null) custom.setAlpha(alpha);
+        }
+    }
+
+    /** Reloads the drawer's bookmarks (e.g. after a network share was added or removed) */
+    public void refreshDrawerBookmarks() {
+        initBookmarks();
+    }
+
     private synchronized void initBookmarks() {
         if (mBookmarksTask != null &&
                 !mBookmarksTask.getStatus().equals(AsyncTask.Status.FINISHED)) {
@@ -1591,6 +1625,13 @@ public class NavigationActivity extends Activity
                 continue;
             }
             bookmarks.add(new Bookmark(type, name, mp.getMountPoint()));
+            if (mp.isRemote()) {
+                // Each saved network share, straight to it
+                for (RemoteShare share : RemoteShare.getAll(this)) {
+                    bookmarks.add(new Bookmark(BOOKMARK_TYPE.REMOTE, share.name,
+                            mp.getMountPoint() + File.separator + share.name));
+                }
+            }
         }
         return bookmarks;
     }

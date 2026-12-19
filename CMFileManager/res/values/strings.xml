@@ -861,4 +861,31 @@
 
     <!-- Wrap mode - toast -->
     <string name="toggle_word_wrap_msg">Toggling word wrap mode</string>
+
+    <!-- Progress dialog: bytes done of the total -->
+    <string name="progress_bytes_of"><xliff:g id="done">%1$s</xliff:g> of <xliff:g id="total">%2$s</xliff:g></string>
+
+    <!-- Network shares (SMB) -->
+    <string name="remote_share_add">Add network share</string>
+    <string name="remote_share_edit">Edit network share</string>
+    <string name="remote_share_remove">Remove network share</string>
+    <string name="remote_share_remove_msg">Remove <xliff:g id="name">%1$s</xliff:g> from the list? Nothing on the server is deleted.</string>
+    <string name="remote_share_server">Server</string>
+    <string name="remote_share_server_hint">Name or IP address, e.g. 192.168.1.10</string>
+    <string name="remote_share_share">Share</string>
+    <string name="remote_share_share_hint">e.g. media for \\\\server\\media</string>
+    <string name="remote_share_user">User name</string>
+    <string name="remote_share_user_hint">Leave empty to log in as a guest</string>
+    <string name="remote_share_password">Password</string>
+    <string name="remote_share_domain">Domain</string>
+    <string name="remote_share_path">Folder in the share</string>
+    <string name="remote_share_optional">Optional</string>
+    <string name="remote_share_name">Name in the list</string>
+    <string name="remote_share_name_hint">The share\'s name</string>
+    <string name="remote_share_save">Save</string>
+    <string name="remote_share_connecting">Connecting\u2026</string>
+    <string name="remote_share_failed">Couldn\'t connect: <xliff:g id="error">%1$s</xliff:g>. Tap Save again to keep it anyway.</string>
+    <string name="remote_share_missing">Enter the server and the share.</string>
+    <string name="remote_share_empty">No network shares yet. Use Add network share in the actions menu.</string>
+
 </resources>

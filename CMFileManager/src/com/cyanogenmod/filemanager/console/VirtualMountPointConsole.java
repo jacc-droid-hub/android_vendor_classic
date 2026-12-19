@@ -22,6 +22,7 @@ import android.os.SystemClock;
 
 import com.cyanogenmod.filemanager.FileManagerApplication;
 import com.cyanogenmod.filemanager.R;
+import com.cyanogenmod.filemanager.console.remote.RemoteConsole;
 import com.cyanogenmod.filemanager.console.secure.SecureConsole;
 import com.cyanogenmod.filemanager.model.Directory;
 import com.cyanogenmod.filemanager.model.DiskUsage;
@@ -128,8 +129,8 @@ public abstract class VirtualMountPointConsole extends VirtualConsole {
 
         // Register every known virtual mountable console
         sVirtualConsoles.add(SecureConsole.getInstance(context, bufferSize));
-        // TODO Add remote consoles. Not ready for now.
-        // sVirtualConsoles.add(new RemoteConsole(context));
+        // Network shares (SMB)
+        sVirtualConsoles.add(RemoteConsole.getInstance(context, bufferSize));
     }
 
     /**

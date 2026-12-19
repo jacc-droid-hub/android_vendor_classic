@@ -23,6 +23,8 @@
 
   <uses-sdk android:minSdkVersion="19" android:targetSdkVersion="23" />
 
+  <!-- Network shares -->
+  <uses-permission android:name="android.permission.INTERNET" />
   <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"/>
   <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
   <uses-permission android:name="android.permission.WRITE_MEDIA_STORAGE" />
@@ -62,6 +64,19 @@
       android:authorities="com.cyanogenmod.filemanager.providers.resources"
       android:grantUriPermissions="true"
       android:exported="true" />
+
+    <!-- Files on network shares, for the apps that open or get them -->
+    <provider
+      android:name=".providers.LocalFileProvider"
+      android:authorities="com.cyanogenmod.filemanager.providers.local"
+      android:grantUriPermissions="true"
+      android:exported="false" />
+
+    <provider
+      android:name=".providers.RemoteResourceProvider"
+      android:authorities="com.cyanogenmod.filemanager.providers.remote"
+      android:grantUriPermissions="true"
+      android:exported="false" />
 
     <provider
       android:authorities="com.cyanogenmod.filemanager.providers.index"

@@ -21,8 +21,23 @@
     <style name="FileManager.Theme.Holo.Light" parent="@android:style/Theme.Holo.Light">
         <item name="android:windowBackground">@color/default_background</item>
         <item name="android:actionBarStyle">@style/FileManager.Widget.ActionBar.White</item>
+        <item name="android:progressBarStyle">@style/FileManager.Widget.ProgressBar.HoloBlue</item>
     </style>
-    <style name="FileManager.Theme.Holo" parent="@android:style/Theme.Holo"></style>
+    <style name="FileManager.Theme.Holo" parent="@android:style/Theme.Holo">
+        <item name="android:progressBarStyle">@style/FileManager.Widget.ProgressBar.HoloBlue</item>
+    </style>
+
+    <!-- Spinners in Holo blue, like the Holo progress bars -->
+    <style name="FileManager.Widget.ProgressBar.HoloBlue" parent="@android:style/Widget.Holo.ProgressBar">
+        <item name="android:indeterminateTint">@color/holo_blue</item>
+        <item name="android:indeterminateTintMode">src_in</item>
+    </style>
+
+    <!-- The progress bar of the progress dialogs (copy, move...) -->
+    <style name="FileManager.Widget.ProgressBar.Horizontal" parent="@android:style/Widget.Holo.ProgressBar.Horizontal">
+        <item name="android:progressTint">@color/holo_blue</item>
+        <item name="android:progressBackgroundTint">#ff808080</item>
+    </style>
 
     <!-- The app's manifest theme, which the launch preview window uses before the app picks its
          theme: light here, dark in values-night, so "System default" opens without a flash. -->
@@ -150,6 +165,21 @@
         <item name="android:textSize">@dimen/primary_text_size</item>
         <item name="android:textColor">@color/black_transparent</item>
         <item name="android:textStyle">bold</item>
+    </style>
+
+    <!-- Network share dialog: field label and text box -->
+    <style name="remote_share_label">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">@dimen/default_margin</item>
+        <item name="android:textAppearance">@style/secondary_text_appearance</item>
+    </style>
+    <style name="remote_share_edit">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textSize">@dimen/primary_text_size</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:imeOptions">actionNext|flagNoFullscreen</item>
     </style>
 
 </resources>

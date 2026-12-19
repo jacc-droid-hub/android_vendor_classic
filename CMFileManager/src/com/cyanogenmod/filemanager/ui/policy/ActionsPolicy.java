@@ -18,12 +18,15 @@ package com.cyanogenmod.filemanager.ui.policy;
 
 import android.content.Context;
 import android.os.AsyncTask;
+import android.os.Handler;
+import android.os.Looper;
 import android.text.Spanned;
 import android.widget.Toast;
 
 import com.cyanogenmod.filemanager.R;
 import com.cyanogenmod.filemanager.ui.dialogs.MessageProgressDialog;
 import com.cyanogenmod.filemanager.util.DialogHelper;
+import com.cyanogenmod.filemanager.util.TransferProgress;
 import com.cyanogenmod.filemanager.util.ExceptionUtil;
 
 
@@ -64,6 +67,16 @@ public abstract class ActionsPolicy {
          * @return Spanned The text to show in the progress
          */
         Spanned requestProgress();
+
+        /** How far it is (see MessageProgressDialog.setFraction); by default not known */
+        default float requestFraction() {
+            return TransferProgress.UNKNOWN;
+        }
+
+        /** {done, total} bytes of the current file, or null if not known */
+        default long[] requestBytes() {
+            return null;
+        }
 
         /**
          * The method where the operation is done in background
@@ -131,7 +144,20 @@ public abstract class ActionsPolicy {
             Spanned progress = this.mCallable.requestProgress();
             this.mDialog.setProgress(progress);
             this.mDialog.show();
+            this.mHandler.post(this.mPoll);
         }
+
+        // Updates the dialog's progress bar while the operation runs
+        private final Handler mHandler = new Handler(Looper.getMainLooper());
+        private final Runnable mPoll = new Runnable() {
+            @Override
+            public void run() {
+                if (mDialog == null) return;
+                mDialog.setFraction(mCallable.requestFraction());
+                mDialog.setBytes(mCallable.requestBytes());
+                mHandler.postDelayed(this, 100);
+            }
+        };
 
         @Override
         protected Throwable doInBackground(Object... params) {
@@ -150,6 +176,7 @@ public abstract class ActionsPolicy {
         @Override
         protected void onPostExecute(Throwable result) {
             // Close the waiting dialog
+            this.mHandler.removeCallbacks(this.mPoll);
             this.mDialog.dismiss();
 
             // Check the result (no relaunch, this is responsibility of callable doInBackground)
@@ -163,6 +190,7 @@ public abstract class ActionsPolicy {
 
         @Override
         protected void onCancelled() {
+            this.mHandler.removeCallbacks(this.mPoll);
             this.mCallable.onCancel();
         }
 

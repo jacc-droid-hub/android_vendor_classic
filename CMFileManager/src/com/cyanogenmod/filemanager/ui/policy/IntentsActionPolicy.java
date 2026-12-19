@@ -35,6 +35,8 @@ import com.cyanogenmod.filemanager.activities.ShortcutActivity;
 import com.cyanogenmod.filemanager.console.secure.SecureConsole;
 import com.cyanogenmod.filemanager.model.FileSystemObject;
 import com.cyanogenmod.filemanager.model.RegularFile;
+import com.cyanogenmod.filemanager.providers.LocalFileProvider;
+import com.cyanogenmod.filemanager.providers.RemoteResourceProvider;
 import com.cyanogenmod.filemanager.providers.SecureResourceProvider;
 import com.cyanogenmod.filemanager.providers.SecureResourceProvider.AuthorizationResource;
 import com.cyanogenmod.filemanager.ui.dialogs.AssociationsDialog;
@@ -100,6 +102,8 @@ public final class IntentsActionPolicy extends ActionsPolicy {
             // Create the intent to open the file
             Intent intent = new Intent();
             intent.setAction(android.content.Intent.ACTION_VIEW);
+            // Files on network shares are content uris the app has to grant
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
 
             // Obtain the mime/type and passed it to intent
             String mime = MimeTypeHelper.getMimeType(ctx, fso);
@@ -678,12 +682,18 @@ public final class IntentsActionPolicy extends ActionsPolicy {
             return SecureResourceProvider.createAuthorizationUri(file);
         }
 
+        // Files on network shares are read through the remote resource provider
+        if (fso.isRemote() && fso instanceof RegularFile) {
+            return RemoteResourceProvider.createUri(fso.getFullPath());
+        }
+
         // Try to resolve media data or return a file uri
         final File file = new File(fso.getFullPath());
         ContentResolver cr = ctx.getContentResolver();
         Uri uri = MediaHelper.fileToContentUri(cr, file);
         if (uri == null) {
-            uri = Uri.fromFile(file);
+            // Apps on Android 7+ (the package installer among them) refuse file:// links
+            uri = LocalFileProvider.createUri(file);
         }
         return uri;
     }

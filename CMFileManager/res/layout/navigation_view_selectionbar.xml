@@ -22,7 +22,7 @@
   <com.cyanogenmod.filemanager.ui.widgets.ButtonItem
     android:id="@+id/ab_selection_done"
     android:layout_width="@dimen/small_buttom_width"
-    android:layout_height="@dimen/small_buttom_width"
+    android:layout_height="match_parent"
     android:width="@dimen/smallest_buttom_width"
     android:height="@dimen/smallest_buttom_width"
     android:contentDescription="@string/actionbar_button_selection_done_cd"

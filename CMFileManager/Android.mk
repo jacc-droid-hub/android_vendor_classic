@@ -23,6 +23,13 @@ LOCAL_SRC_FILES += $(call all-java-files-under, libs/android-syntax-highlight/sr
 LOCAL_SRC_FILES += $(call all-java-files-under, libs/color-picker-view/src)
 
 LOCAL_STATIC_JAVA_LIBRARIES := libtruezip
+# SMB (network shares): smbj and what it needs (libs/smbj/README.md)
+LOCAL_STATIC_JAVA_LIBRARIES += \
+    cmfm-smbj \
+    cmfm-asn-one \
+    cmfm-mbassador \
+    bouncycastle-unbundled \
+    slf4j-jdk14
 
 LOCAL_RESOURCE_DIR := $(addprefix $(LOCAL_PATH)/, themes/res res)
 LOCAL_AAPT_INCLUDE_ALL_RESOURCES := true
@@ -43,3 +50,10 @@ LOCAL_MODULE_CLASS := ETC
 LOCAL_MODULE_PATH := $(TARGET_OUT_ETC)/default-permissions
 LOCAL_SRC_FILES := etc/$(LOCAL_MODULE)
 include $(BUILD_PREBUILT)
+
+include $(CLEAR_VARS)
+LOCAL_PREBUILT_STATIC_JAVA_LIBRARIES := \
+    cmfm-smbj:libs/smbj/smbj-0.11.5.jar \
+    cmfm-asn-one:libs/smbj/asn-one-0.6.0.jar \
+    cmfm-mbassador:libs/smbj/mbassador-1.3.0.jar
+include $(BUILD_MULTI_PREBUILT)

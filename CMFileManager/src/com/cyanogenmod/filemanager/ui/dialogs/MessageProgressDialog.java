@@ -23,6 +23,10 @@ import android.text.Spanned;
 import android.view.LayoutInflater;
 import android.view.ViewGroup;
 import android.widget.TextView;
+import com.cyanogenmod.filemanager.util.FileHelper;
+import com.cyanogenmod.filemanager.util.TransferProgress;
+import android.view.View;
+import android.widget.ProgressBar;
 import android.widget.Toast;
 
 import com.cyanogenmod.filemanager.R;
@@ -56,6 +60,8 @@ public class MessageProgressDialog implements DialogInterface.OnClickListener {
      */
     final AlertDialog mDialog;
     private final TextView mProgress;
+    private final ProgressBar mBar;
+    private final TextView mBytes;
     /**
      * @hide
      */
@@ -104,12 +110,15 @@ public class MessageProgressDialog implements DialogInterface.OnClickListener {
                 (TextView)layout.findViewById(R.id.message_progress_dialog_label);
         labelView.setText(labelMsg);
         this.mProgress = (TextView)layout.findViewById(R.id.message_progress_dialog_progress);
+        this.mBar = (ProgressBar)layout.findViewById(R.id.message_progress_dialog_bar);
+        this.mBytes = (TextView)layout.findViewById(R.id.message_progress_dialog_bytes);
 
         // Apply the current theme
         Theme theme = ThemeManager.getCurrentTheme(context);
         theme.setBackgroundDrawable(context, layout, "background_drawable"); //$NON-NLS-1$
         theme.setTextColor(context, labelView, "text_color"); //$NON-NLS-1$
         theme.setTextColor(context, this.mProgress, "text_color"); //$NON-NLS-1$
+        theme.setTextColor(context, this.mBytes, "text_color"); //$NON-NLS-1$
 
         //Create the dialog
         this.mDialog = DialogHelper.createDialog(
@@ -161,6 +170,33 @@ public class MessageProgressDialog implements DialogInterface.OnClickListener {
      */
     public void setProgress(Spanned progress) {
         this.mProgress.setText(progress);
+    }
+
+    /**
+     * Shows how far the operation is: 0..1, TransferProgress.INDETERMINATE to animate the
+     * bar, or TransferProgress.UNKNOWN to hide it.
+     */
+    /** Shows "done of total" under the bar; null hides it */
+    public void setBytes(long[] bytes) {
+        if (bytes == null) {
+            mBytes.setVisibility(View.GONE);
+            return;
+        }
+        mBytes.setText(mContext.getString(R.string.progress_bytes_of,
+                FileHelper.getHumanReadableSize(bytes[0]),
+                FileHelper.getHumanReadableSize(bytes[1])));
+        mBytes.setVisibility(View.VISIBLE);
+    }
+
+    public void setFraction(float fraction) {
+        if (fraction == TransferProgress.UNKNOWN) {
+            mBar.setVisibility(View.GONE);
+            return;
+        }
+        mBar.setVisibility(View.VISIBLE);
+        boolean indeterminate = fraction == TransferProgress.INDETERMINATE;
+        if (mBar.isIndeterminate() != indeterminate) mBar.setIndeterminate(indeterminate);
+        if (!indeterminate) mBar.setProgress(Math.round(fraction * mBar.getMax()));
     }
 
     /**

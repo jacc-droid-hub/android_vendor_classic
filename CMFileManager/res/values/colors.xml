@@ -24,6 +24,8 @@
     <!-- A black color with some transparency -->
     <color name="black_transparent">#99000000</color>
     <!-- A derivated blue from @android:color/holo_blue_light with some transparency -->
+    <!-- @android:color/holo_blue_light -->
+    <color name="holo_blue">#ff33b5e5</color>
     <color name="blue_transparent">#9933b5e5</color>
 
     <!-- Disk usage total color -->

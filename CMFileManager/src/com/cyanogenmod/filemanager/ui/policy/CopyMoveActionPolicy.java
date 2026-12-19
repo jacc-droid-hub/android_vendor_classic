@@ -34,6 +34,7 @@ import com.cyanogenmod.filemanager.listeners.OnSelectionListener;
 import com.cyanogenmod.filemanager.model.FileSystemObject;
 import com.cyanogenmod.filemanager.preferences.Bookmarks;
 import com.cyanogenmod.filemanager.util.CommandHelper;
+import com.cyanogenmod.filemanager.util.TransferProgress;
 import com.cyanogenmod.filemanager.util.DialogHelper;
 import com.cyanogenmod.filemanager.util.ExceptionUtil;
 import com.cyanogenmod.filemanager.util.ExceptionUtil.OnRelaunchCommandResult;
@@ -305,6 +306,38 @@ public final class CopyMoveActionPolicy extends ActionsPolicy {
                               src.getAbsolutePath(),
                               dst.getAbsolutePath());
                 return Html.fromHtml(progress);
+            }
+
+            @Override
+            public long[] requestBytes() {
+                long[] b = TransferProgress.bytes();
+                if (b != null) return b;
+                int cur = Math.min(this.mCurrent, this.mFiles.size() - 1);
+                if (cur < 0) return null;
+                File src = this.mFiles.get(cur).mSrc;
+                File dst = this.mFiles.get(cur).mDst;
+                if (!src.isFile() || src.length() <= 0) return null;
+                return new long[] {Math.min(dst.length(), src.length()), src.length()};
+            }
+
+            @Override
+            public float requestFraction() {
+                int n = this.mFiles.size();
+                int cur = Math.min(this.mCurrent, n - 1);
+                if (n == 0 || cur < 0) return TransferProgress.UNKNOWN;
+                // Network transfers count their bytes; for local copies compare sizes
+                float f = TransferProgress.fraction();
+                if (f == TransferProgress.UNKNOWN) {
+                    File src = this.mFiles.get(cur).mSrc;
+                    File dst = this.mFiles.get(cur).mDst;
+                    if (src.isFile() && src.length() > 0) {
+                        f = Math.min(1f, (float) dst.length() / src.length());
+                    } else if (src.isDirectory()) {
+                        f = TransferProgress.INDETERMINATE;
+                    }
+                }
+                if (n == 1) return f;
+                return (cur + Math.max(0f, f)) / n;
             }
 
             private void refreshUIAfterCompletion() {

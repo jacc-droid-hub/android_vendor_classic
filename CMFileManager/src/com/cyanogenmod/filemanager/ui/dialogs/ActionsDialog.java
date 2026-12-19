@@ -37,6 +37,9 @@ import com.cyanogenmod.filemanager.R;
 import com.cyanogenmod.filemanager.activities.NavigationActivity;
 import com.cyanogenmod.filemanager.adapters.TwoColumnsMenuListAdapter;
 import com.cyanogenmod.filemanager.console.VirtualMountPointConsole;
+import com.cyanogenmod.filemanager.console.remote.RemoteConsole;
+import com.cyanogenmod.filemanager.console.remote.RemoteShare;
+import com.cyanogenmod.filemanager.console.remote.SmbConnections;
 import com.cyanogenmod.filemanager.listeners.OnRequestRefreshListener;
 import com.cyanogenmod.filemanager.listeners.OnSelectionListener;
 import com.cyanogenmod.filemanager.model.Bookmark;
@@ -275,6 +278,48 @@ public class ActionsDialog implements OnItemClickListener, OnItemLongClickListen
                     this.mOnRequestRefreshListener.onRequestRefresh(null, false); //Refresh all
                 }
                 break;
+
+            //- Network shares
+            case R.id.mnu_actions_add_remote_share:
+            case R.id.mnu_actions_edit_remote_share: {
+                RemoteConsole rc = RemoteConsole.peekInstance();
+                RemoteShare editing = (int) id == R.id.mnu_actions_edit_remote_share
+                        && rc != null ? rc.getShare(this.mFso.getFullPath()) : null;
+                new RemoteShareDialog(this.mContext, editing,
+                        new RemoteShareDialog.OnSavedListener() {
+                    @Override
+                    public void onSaved(RemoteShare share) {
+                        if (mOnRequestRefreshListener != null) {
+                            mOnRequestRefreshListener.onRequestRefresh(null, false);
+                        }
+                        if (mBackRef != null) mBackRef.refreshDrawerBookmarks();
+                    }
+                }).show();
+                break;
+            }
+            case R.id.mnu_actions_remove_remote_share: {
+                RemoteConsole rc = RemoteConsole.peekInstance();
+                final RemoteShare share = rc != null ? rc.getShare(this.mFso.getFullPath()) : null;
+                if (share != null) {
+                    AlertDialog dialog = DialogHelper.createYesNoDialog(this.mContext,
+                            R.string.remote_share_remove,
+                            this.mContext.getString(R.string.remote_share_remove_msg, share.name),
+                            new DialogInterface.OnClickListener() {
+                        @Override
+                        public void onClick(DialogInterface d, int which) {
+                            if (which != DialogInterface.BUTTON_POSITIVE) return;
+                            SmbConnections.drop(share);
+                            RemoteShare.remove(mContext, share);
+                            if (mOnRequestRefreshListener != null) {
+                                mOnRequestRefreshListener.onRequestRefresh(null, false);
+                            }
+                            if (mBackRef != null) mBackRef.refreshDrawerBookmarks();
+                        }
+                    });
+                    DialogHelper.delegateDialogShow(this.mContext, dialog);
+                }
+                break;
+            }
 
             //- Select/Deselect
             case R.id.mnu_actions_select:
@@ -849,6 +894,36 @@ public class ActionsDialog implements OnItemClickListener, OnItemLongClickListen
                     }
                 }
             }
+        }
+
+        // Network shares: add one in the list of shares; edit or remove a saved one. A
+        // share's folder itself can't be deleted, renamed or copied like a folder
+        RemoteConsole rc = RemoteConsole.peekInstance();
+        boolean inShareList = rc != null && this.mFso != null
+                && rc.getMountPointPath().equals(this.mFso.getFullPath());
+        if (!mGlobal || !inShareList) {
+            menu.removeItem(R.id.mnu_actions_add_remote_share);
+        }
+        if (mGlobal && inShareList) {
+            menu.removeItem(R.id.mnu_actions_new_directory);
+            menu.removeItem(R.id.mnu_actions_new_file);
+            menu.removeItem(R.id.mnu_actions_paste_selection);
+            menu.removeItem(R.id.mnu_actions_move_selection);
+            menu.removeItem(R.id.mnu_actions_delete_selection);
+            menu.removeItem(R.id.mnu_actions_send_selection);
+        }
+        boolean isShare = !mGlobal && rc != null && this.mFso != null
+                && rc.isShareRoot(this.mFso.getFullPath());
+        if (!isShare) {
+            menu.removeItem(R.id.mnu_actions_edit_remote_share);
+            menu.removeItem(R.id.mnu_actions_remove_remote_share);
+        } else {
+            menu.removeItem(R.id.mnu_actions_delete);
+            menu.removeItem(R.id.mnu_actions_rename);
+            menu.removeItem(R.id.mnu_actions_create_copy);
+            menu.removeItem(R.id.mnu_actions_compress);
+            menu.removeItem(R.id.mnu_actions_create_link);
+            menu.removeItem(R.id.mnu_actions_compute_checksum);
         }
 
         // Remove not-ChRooted actions (actions that can't be present when running in
