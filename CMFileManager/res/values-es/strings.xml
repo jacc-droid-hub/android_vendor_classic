@@ -398,4 +398,9 @@
   <string name="changelog_title">Registro de cambios</string>
   <string name="welcome_title">Bienvenido</string>
   <string name="welcome_msg">Bienvenido al explorador de archivos de CyanogenMod.\n\nEsta aplicación permite explorar el sistema de archivos y con ello, realizar operaciones que podrían bloquear el dispositivo. Para prevenir esta circunstancia, la aplicación se iniciará en modo seguro.\n\nPodrás acceder al modo avanzado de superusuario mediante el menú Ajustes, pero será tu responsabilidad el evitar que una operación dañe el dispositivo.\n\nEl equipo de CyanogenMod.\n</string>
+
+    <!-- Storage permission (from CM 13.0) -->
+    <string name="storage_permissions_denied">El administrador de archivos requiere el permiso de lectura del almacenamiento para ver tus archivos.</string>
+    <string name="storage_permissions_explanation">Ve a Ajustes y pulsa Permisos para otorgar permiso.</string>
+    <string name="snackbar_settings">Ajustes</string>
 </resources>

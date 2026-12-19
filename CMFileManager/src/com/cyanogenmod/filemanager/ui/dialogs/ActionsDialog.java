@@ -199,6 +199,16 @@ public class ActionsDialog implements OnItemClickListener, OnItemLongClickListen
     }
 
     /**
+     * Method that judges whether the dialog is showing.
+     */
+    public boolean isShowing() {
+        if (this.mDialog != null) {
+            return this.mDialog.isShowing();
+        }
+        return false;
+    }
+
+    /**
      * {@inheritDoc}
      */
     @Override
@@ -477,7 +487,7 @@ public class ActionsDialog implements OnItemClickListener, OnItemLongClickListen
         final InputNameDialog inputNameDialog =
                 new InputNameDialog(
                         this.mContext,
-                        this.mOnSelectionListener.onRequestCurrentItems(),
+                        this.mOnSelectionListener.onRequestCurrentDir(),
                         menuItem.getTitle().toString());
         inputNameDialog.setOnCancelListener(new DialogInterface.OnCancelListener() {
             @Override
@@ -519,7 +529,7 @@ public class ActionsDialog implements OnItemClickListener, OnItemLongClickListen
         final InputNameDialog inputNameDialog =
                 new InputNameDialog(
                         this.mContext,
-                        this.mOnSelectionListener.onRequestCurrentItems(),
+                        this.mOnSelectionListener.onRequestCurrentDir(),
                         fso,
                         allowFsoName,
                         menuItem.getTitle().toString());
@@ -682,7 +692,8 @@ public class ActionsDialog implements OnItemClickListener, OnItemLongClickListen
         }
 
         //- Remove properties option if multiple files selected
-        if (selection != null && selection.size() > 1) {
+        // or this selection contains a secure folder.
+        if ((selection != null && selection.size() > 1) || containsSecureDirectory(selection)) {
             menu.removeItem(R.id.mnu_actions_properties);
             menu.removeItem(R.id.mnu_actions_properties_current_folder);
         }
@@ -769,6 +780,10 @@ public class ActionsDialog implements OnItemClickListener, OnItemLongClickListen
             menu.removeItem(R.id.mnu_actions_add_shortcut);
             menu.removeItem(R.id.mnu_actions_add_to_bookmarks);
         } else if (mGlobal) {
+            // Remove shortcuts for secure folders
+            if (mFso != null && mFso.isSecure()) {
+                menu.removeItem(R.id.mnu_actions_add_shortcut_current_folder);
+            }
             if (selection != null && selection.size() > 0) {
                 for (FileSystemObject fso : selection) {
                     if (fso.isSecure() || fso.isRemote()) {
@@ -784,6 +799,10 @@ public class ActionsDialog implements OnItemClickListener, OnItemLongClickListen
         if (!mGlobal && !FileHelper.isDirectory(mFso)) {
             menu.removeItem(R.id.mnu_actions_set_as_home);
         } else if (mGlobal && (selection != null && selection.size() > 0)) {
+            menu.removeItem(R.id.mnu_actions_global_set_as_home);
+        } else if (!mGlobal && (mFso.isSecure() || mFso.isRemote())) {
+            menu.removeItem(R.id.mnu_actions_set_as_home);
+        } else if (mGlobal && (mFso.isSecure() || mFso.isRemote())) {
             menu.removeItem(R.id.mnu_actions_global_set_as_home);
         }
 
@@ -865,5 +884,23 @@ public class ActionsDialog implements OnItemClickListener, OnItemLongClickListen
             resources.add(new LinkedResource(src, dst));
         }
         return resources;
+    }
+
+    private boolean containsSecureDirectory(List<FileSystemObject> selection) {
+        if (mFso != null && FileHelper.isDirectory(mFso) && mFso.isSecure()) {
+            return true;
+        }
+
+        if (selection == null) {
+            return false;
+        }
+
+        for (FileSystemObject fso : selection) {
+            if (FileHelper.isDirectory(fso) && fso.isSecure()) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

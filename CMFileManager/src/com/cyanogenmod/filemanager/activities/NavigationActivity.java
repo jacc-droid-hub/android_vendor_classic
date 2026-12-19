@@ -18,6 +18,9 @@ package com.cyanogenmod.filemanager.activities;
 
 import android.app.ActionBar;
 import android.app.Activity;
+import android.Manifest;
+import android.content.pm.PackageManager;
+import android.provider.Settings;
 import android.app.AlertDialog;
 import android.app.SearchManager;
 import android.content.BroadcastReceiver;
@@ -189,6 +192,10 @@ public class NavigationActivity extends Activity
     // After this time user need to tap 2 times the back button to
     // exit, and the toast is shown again after the first tap.
     private static final int RELEASE_EXIT_CHECK_TIMEOUT = 3500;
+
+
+    // The open actions dialog, so a second long press doesn't stack another (CM 13.0)
+    private ActionsDialog mActionsDialog;
 
     private final BroadcastReceiver mNotificationReceiver = new BroadcastReceiver() {
         @Override
@@ -449,6 +456,106 @@ public class NavigationActivity extends Activity
             Log.d(TAG, "NavigationActivity.onCreate"); //$NON-NLS-1$
         }
 
+        // Set the theme before setContentView
+        Theme theme = ThemeManager.getCurrentTheme(this);
+        theme.setBaseTheme(this, false);
+
+        //Set the main layout of the activity
+        setContentView(R.layout.navigation);
+
+        //Save state
+        super.onCreate(state);
+
+        // Storage is a runtime permission since Android 6 (from CM 13.0)
+        if (!hasPermissions()) {
+            requestNecessaryPermissions();
+        } else {
+            finishOnCreate();
+        }
+    }
+
+    private static final int REQUEST_CODE_STORAGE_PERMS = 321;
+
+    // The open view settings popup, if any
+    private ListPopupWindow mPopupWindow;
+
+    private boolean hasPermissions() {
+        int res = checkCallingOrSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE);
+        return (res == PackageManager.PERMISSION_GRANTED);
+    }
+
+    private void requestNecessaryPermissions() {
+        String[] permissions = new String[] {
+                Manifest.permission.WRITE_EXTERNAL_STORAGE,
+        };
+        requestPermissions(permissions, REQUEST_CODE_STORAGE_PERMS);
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions,
+            int[] grantResults) {
+        boolean allowed = requestCode == REQUEST_CODE_STORAGE_PERMS && grantResults.length > 0;
+        for (int res : grantResults) {
+            allowed = allowed && (res == PackageManager.PERMISSION_GRANTED);
+        }
+        if (allowed) {
+            finishOnCreate();
+            if (mDrawerToggle != null) {
+                mDrawerToggle.syncState();
+            }
+            return;
+        }
+
+        // Denied. Ask again while Android still shows the prompt; after "don't ask again",
+        // point to the app's settings instead.
+        final boolean canAsk =
+                shouldShowRequestPermissionRationale(Manifest.permission.WRITE_EXTERNAL_STORAGE);
+        StringBuilder msg = new StringBuilder(getString(R.string.storage_permissions_denied));
+        if (!canAsk) {
+            msg.append("\n\n").append(getString(R.string.storage_permissions_explanation));
+        }
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle(R.string.app_name)
+                .setMessage(msg.toString())
+                .setCancelable(false)
+                .setNegativeButton(android.R.string.cancel, new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface d, int which) {
+                        finish();
+                    }
+                })
+                .setPositiveButton(canAsk ? R.string.storage_permissions_retry
+                        : R.string.snackbar_settings, new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface d, int which) {
+                        if (canAsk) {
+                            requestNecessaryPermissions();
+                        } else {
+                            startInstalledAppDetailsActivity(NavigationActivity.this);
+                            finish();
+                        }
+                    }
+                })
+                .create();
+        DialogHelper.delegateDialogShow(this, dialog);
+    }
+
+    public static void startInstalledAppDetailsActivity(final Activity context) {
+        if (context == null) {
+            return;
+        }
+        final Intent i = new Intent();
+        i.setAction(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+        i.addCategory(Intent.CATEGORY_DEFAULT);
+        i.setData(Uri.parse("package:" + context.getPackageName()));
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        i.addFlags(Intent.FLAG_ACTIVITY_NO_HISTORY);
+        i.addFlags(Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS);
+        context.startActivity(i);
+    }
+
+    private void finishOnCreate() {
+
         // Register the broadcast receiver
         IntentFilter filter = new IntentFilter();
         filter.addAction(FileManagerSettings.INTENT_SETTING_CHANGED);
@@ -466,13 +573,6 @@ public class NavigationActivity extends Activity
         newFilter.addAction(Intent.ACTION_MEDIA_UNMOUNTED);
         newFilter.addDataScheme(ContentResolver.SCHEME_FILE);
         registerReceiver(mNotificationReceiver, newFilter);
-
-        // Set the theme before setContentView
-        Theme theme = ThemeManager.getCurrentTheme(this);
-        theme.setBaseTheme(this, false);
-
-        //Set the main layout of the activity
-        setContentView(R.layout.navigation);
 
         //Initialize nfc adapter
         NfcAdapter mNfcAdapter = NfcAdapter.getDefaultAdapter(this);
@@ -544,9 +644,6 @@ public class NavigationActivity extends Activity
                 checkIntent(getIntent());
             }
         });
-
-        //Save state
-        super.onCreate(state);
     }
 
     @Override
@@ -554,7 +651,8 @@ public class NavigationActivity extends Activity
         super.onResume();
 
         // Check restrictions
-        if (!FileManagerApplication.checkRestrictSecondaryUsersAccess(this, mChRooted)) {
+        if (this.mNavigationViews == null ||
+                !FileManagerApplication.checkRestrictSecondaryUsersAccess(this, mChRooted)) {
             return;
         }
 
@@ -579,7 +677,9 @@ public class NavigationActivity extends Activity
     protected void onPostCreate(Bundle savedInstanceState) {
         super.onPostCreate(savedInstanceState);
         // Sync the toggle state after onRestoreInstanceState has occurred.
-        mDrawerToggle.syncState();
+        if (mDrawerToggle != null) {
+            mDrawerToggle.syncState();
+        }
     }
 
     /**
@@ -587,6 +687,12 @@ public class NavigationActivity extends Activity
      */
     @Override
     protected void onNewIntent(Intent intent) {
+        if (this.mNavigationViews == null) {
+            // Still waiting for the storage permission; onCreate's intent is used then
+            setIntent(intent);
+            return;
+        }
+
         //Initialize navigation
         initNavigation(this.mCurrentNavigationView, true, intent);
 
@@ -600,8 +706,18 @@ public class NavigationActivity extends Activity
     @Override
     public void onConfigurationChanged(Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
+        if (this.mNavigationViews == null) {
+            return;
+        }
+        // The settings popup would stay where the old layout put its anchor (CM 13.0's
+        // 5042221d moves it with a hidden API instead)
+        if (mPopupWindow != null) {
+            mPopupWindow.dismiss();
+            mPopupWindow = null;
+        }
         onLayoutChanged();
         mDrawerToggle.onConfigurationChanged(newConfig);
+        getCurrentNavigationView().refreshViewMode();
     }
 
     /**
@@ -609,7 +725,7 @@ public class NavigationActivity extends Activity
      */
     @Override
     public boolean onOptionsItemSelected(MenuItem item) {
-        if (mDrawerToggle.onOptionsItemSelected(item)) {
+        if (mDrawerToggle != null && mDrawerToggle.onOptionsItemSelected(item)) {
           return true;
         }
         return super.onOptionsItemSelected(item);
@@ -1817,11 +1933,16 @@ public class NavigationActivity extends Activity
      * @param settings The array of settings associated with the action button
      */
     private void showSettingsPopUp(View anchor, List<FileManagerSettings> settings) {
+        if (mPopupWindow != null) {
+            mPopupWindow.dismiss();
+        }
+
         //Create the adapter
         final MenuSettingsAdapter adapter = new MenuSettingsAdapter(this, settings);
 
         //Create a show the popup menu
         final ListPopupWindow popup = DialogHelper.createListPopupWindow(this, adapter, anchor);
+        mPopupWindow = popup;
         popup.setOnItemClickListener(new OnItemClickListener() {
             @Override
             public void onItemClick(AdapterView<?> parent, View v, int position, long id) {
@@ -2137,10 +2258,13 @@ public class NavigationActivity extends Activity
         }
 
         // Show the dialog
-        ActionsDialog dialog = new ActionsDialog(this, this, fso, global, false);
-        dialog.setOnRequestRefreshListener(this);
-        dialog.setOnSelectionListener(getCurrentNavigationView());
-        dialog.show();
+        if (mActionsDialog != null && mActionsDialog.isShowing()) {
+            return;
+        }
+        mActionsDialog = new ActionsDialog(this, this, fso, global, false);
+        mActionsDialog.setOnRequestRefreshListener(this);
+        mActionsDialog.setOnSelectionListener(getCurrentNavigationView());
+        mActionsDialog.show();
     }
 
     /**

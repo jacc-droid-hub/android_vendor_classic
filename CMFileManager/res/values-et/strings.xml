@@ -117,4 +117,9 @@
   <string name="changelog_title">Mida uut</string>
   <string name="welcome_title">Tere tulemast</string>
   <string name="welcome_msg">Tere tulemast CyanogenMod failihalduri.\n\nSee rakendus võimaldab failisüsteemi sedasi muuta, et seade ei tööta enam korrektselt või sootuks rikute operatsioonisüsteemi. Kahju vältimiseks rakendus käivitatakse madalates õigustes (low-privileged mode).\n\nEdasijõudnud kasutajad võivad rohkem õigusi anda Androidi sätete alt. Vastutate ise kui teete tegevusi mis võivad kahjustada seadme faili- või operatsioonisüsteemi.\n\nCyanogenMod-i meeskond</string>
+
+    <!-- Storage permission (from CM 13.0) -->
+    <string name="storage_permissions_denied">Failihaldur vajab failide vaatamiseks õigusi.</string>
+    <string name="storage_permissions_explanation">Õiguste andmiseks avage Sätted alt Õigused.</string>
+    <string name="snackbar_settings">Seaded</string>
 </resources>

@@ -67,4 +67,7 @@
   <string name="secure_storage_unlock_button">بازگشایی</string>
   <string name="secure_storage_delete_button">حذف</string>
   <string name="changelog_title">لیست تغییرات</string>
+
+    <!-- Storage permission (from CM 13.0) -->
+    <string name="snackbar_settings">تنظیمات</string>
 </resources>

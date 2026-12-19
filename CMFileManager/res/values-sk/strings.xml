@@ -401,4 +401,9 @@
   <string name="changelog_title">Zoznam zmien</string>
   <string name="welcome_title">Vitajte</string>
   <string name="welcome_msg">Vitajte v správcovi súborov CyanogenMod.\n\nTáto aplikácia umožňuje prehliadať súborový systém a robiť operácie, ktoré môžu poškodiť vaše zariadenie. Na zabránenie škôd bude aplikácia spustená v Bezpečnom režime.\n\nV nastaveniach môžete zapnúť pokročilý režim s plnými oprávneniami. Tým preberiete zodpovednosť za operácie, ktoré budete s aplikáciou vykonávať.\n\nTím CyanogenMod.\n</string>
+
+    <!-- Storage permission (from CM 13.0) -->
+    <string name="storage_permissions_denied">Správca súborov vyžaduje práva pre prístup na úložisko, aby mohol zobraziť vaše súbory.</string>
+    <string name="storage_permissions_explanation">Prejdite na Nastavenia a kliknutím na Povolenia udelíte požadované oprávnenie.</string>
+    <string name="snackbar_settings">Nastavenia</string>
 </resources>

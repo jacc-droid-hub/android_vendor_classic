@@ -427,4 +427,9 @@
     \n\nPode aceder às definições mais avançadas via Definições. É sua a responsabilidade de garantir
     que uma operação não afete a estabilidade do seu sistema.
     \n\nA Equipa CyanogenMod.\n</string>
+
+    <!-- Storage permission (from CM 13.0) -->
+    <string name="storage_permissions_denied">O Gestor de Ficheiros necessita de permissões para aceder ao armazenamento, de forma a poder ver os seus ficheiros.</string>
+    <string name="storage_permissions_explanation">Vá a Definições e toque em Permissões para conceder permissão.</string>
+    <string name="snackbar_settings">Definições</string>
 </resources>

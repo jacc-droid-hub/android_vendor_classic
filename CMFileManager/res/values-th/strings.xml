@@ -396,4 +396,9 @@
   <string name="changelog_title">ความเปลี่ยนแปลง</string>
   <string name="welcome_title">ยินดีต้อนรับ</string>
   <string name="welcome_msg">ยินดีต้อนรับสู่ตัวจัดการไฟล์ของ CyanogenMod\n\nแอปนี้อนุญาติให้คุณสำรวจระบบไฟล์และใช้คำสั่งที่สามารถทำอันตรายต่ออุปกรณ์คุณได้ เพื่อหลีกเลี่ยงความเสียหา แอปจะเปิดในรูปแบบปลอดภัย\n\nคุณสามารถใช้สิทธิการเข้าถึงแบบเต็มได้ในการตั้งค่า มันเป็นความรับผิดชอบของคุณเพื่อให้แน่ใจว่าการดำเนินการไม่ทำลายระบบของคุณ\n\nทีมงาน CyanogenMod</string>
+
+    <!-- Storage permission (from CM 13.0) -->
+    <string name="storage_permissions_denied">ตัวจัดการไฟล์ต้องได้รับอนุญาตให้เข้าถึงที่เก็บข้อมูลเพื่อดูไฟล์ของคุณ</string>
+    <string name="storage_permissions_explanation">ไปที่การตั้งค่า แตะสิทธิ์ของแอปเพื่ออนุญาตให้ใช้งาน</string>
+    <string name="snackbar_settings">การตั้งค่า</string>
 </resources>

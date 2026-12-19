@@ -52,4 +52,9 @@
   <string name="themes_author">CyanogenMod</string>
   <string name="color_picker_new_text">Nij:</string>
   <string name="secure_storage_delete_button">Fuortsmite</string>
+
+    <!-- Storage permission (from CM 13.0) -->
+    <string name="storage_permissions_denied">Bestânsbehearder fereasket machtiging foar ûnthâld om bestannen besjen te kinnen.</string>
+    <string name="storage_permissions_explanation">Gean nei Ynstellingen en tik Machtigingen om machtiging te ferlienen.</string>
+    <string name="snackbar_settings">Ynstellingen</string>
 </resources>

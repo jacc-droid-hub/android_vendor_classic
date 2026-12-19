@@ -338,4 +338,9 @@
   <string name="changelog_title">سِجل التغييرات</string>
   <string name="welcome_title">مرحبا</string>
   <string name="welcome_msg">مرحبا بكم في التطبيق مدير. الملف CyanogenMod \n\n.يسمح لك استكشاف نظام الملفات والقيام بالعمليات التي يمكن أن تكسر الجهاز الخاص بك. لمنع الضرر، سيتم بدء التطبيق في وضع الأمن، وضع.انت المميز منخفضة\n\n يمكن الوصول إلى الوضع المتقدم، وكامل المميز عن طريق الإعدادات. أنها مسؤوليتكم لضمان أن عملية لا تكسر النظام الخاص بك. فريق\n\n CyanogenMod</string>
+
+    <!-- Storage permission (from CM 13.0) -->
+    <string name="storage_permissions_denied">إدارة الملفات تتطلب إذن للتخزين من أجل عرض الملفات الخاصة بك.</string>
+    <string name="storage_permissions_explanation">انتقل إلى إعدادات، وانقر فوق الصلاحيات لمنح إذن.</string>
+    <string name="snackbar_settings">إعدادات</string>
 </resources>

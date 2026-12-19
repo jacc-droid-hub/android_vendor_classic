@@ -413,4 +413,9 @@
     \n\nבאפשרותך לגשת למצב המתקדם, בעל הרשאות מלאות דרך ההגדרות. זוהי
     אחריותך לוודא שפעולה שתבוצע לא תהרוס את מערכת ההפעלה.
     \n\nצוות CyanogenMod.\n</string>
+
+    <!-- Storage permission (from CM 13.0) -->
+    <string name="storage_permissions_denied">מנהל הקבצים דורש הרשאה לאחסון על מנת להציג את הקבצים שלך.</string>
+    <string name="storage_permissions_explanation">עבור אל ההגדרות, והקש על הרשאות כדי להעניק הרשאה.</string>
+    <string name="snackbar_settings">הגדרות</string>
 </resources>

@@ -395,4 +395,9 @@
   <string name="changelog_title">更新履歴</string>
   <string name="welcome_title">ようこそ</string>
   <string name="welcome_msg">CyanogenModファイルマネージャーへようこそ。\n\nこのアプリはシステムファイルの操作や端末を破壊する可能性のある操作を許可します。損害を防ぐために、アプリは安全で低い権限を持つモードで開始します。\n\nすべての権限を持つ上級者向けのモードは設定からアクセスできます。操作がシステムを破壊しないことを確認するのは個人の責任です。\n\nCyanogenModチーム</string>
+
+    <!-- Storage permission (from CM 13.0) -->
+    <string name="storage_permissions_denied">ファイルマネージャーはファイルを表示するためにストレージの権限を必要とします。</string>
+    <string name="storage_permissions_explanation">設定に移動して、権限を許可するために[権限]をタップしてください。</string>
+    <string name="snackbar_settings">設定</string>
 </resources>

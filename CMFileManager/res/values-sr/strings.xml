@@ -410,4 +410,9 @@
     \n\nМожете доступити напредном режиму са свим привилегијама путем
     подешавања. Тада је ваша одговорност да не покварите свој систем.
     \n\nCyanogenMod тим.\n</string>
+
+    <!-- Storage permission (from CM 13.0) -->
+    <string name="storage_permissions_denied">Менаџер фајлова захтева дозволу за складиште да би показао фајлове.</string>
+    <string name="storage_permissions_explanation">Иди у подешавања и кликни не Дозволе да одобриш дозволу.</string>
+    <string name="snackbar_settings">Подешавања</string>
 </resources>
