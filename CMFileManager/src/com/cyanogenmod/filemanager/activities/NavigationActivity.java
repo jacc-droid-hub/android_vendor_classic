@@ -21,6 +21,7 @@ import android.app.Activity;
 import android.Manifest;
 import android.content.pm.PackageManager;
 import android.provider.Settings;
+import android.content.ContentValues;
 import android.app.AlertDialog;
 import android.app.SearchManager;
 import android.content.BroadcastReceiver;
@@ -374,7 +375,8 @@ public class NavigationActivity extends Activity
                             Log.e(TAG, "Can't save last drawer tab", ex); //$NON-NLS-1$
                         }
 
-                        mClearHistory.setVisibility(mHistory.size() > 0 ? View.VISIBLE : View.GONE);
+                        mClearHistory.setVisibility(
+                                mSavedHistory.size() > 0 ? View.VISIBLE : View.GONE);
                     }
                     break;
                 default:
@@ -475,6 +477,29 @@ public class NavigationActivity extends Activity
     }
 
     private static final int REQUEST_CODE_STORAGE_PERMS = 321;
+
+    /**
+     * The drawer's history list, newest first. Folders are kept in the database, so they
+     * survive quitting the app (CM 13.0's 52f0f09d); searches are kept for the session.
+     * This is apart from mHistory, the back stack.
+     */
+    private final List<SavedHistory> mSavedHistory = new ArrayList<SavedHistory>();
+    private static final int MAX_SAVED_HISTORY = 50;
+    private AsyncTask<Void, Void, List<SavedHistory>> mSavedHistoryTask;
+
+    private static final class SavedHistory {
+        final String mTitle;
+        final String mPath;
+        // Searches only; folders are opened by path
+        final HistoryNavigable mNavigable;
+        View mView;
+
+        SavedHistory(String title, String path, HistoryNavigable navigable) {
+            mTitle = title;
+            mPath = path;
+            mNavigable = navigable;
+        }
+    }
 
     // The open view settings popup, if any
     private ListPopupWindow mPopupWindow;
@@ -613,6 +638,7 @@ public class NavigationActivity extends Activity
         // Initialize navigation drawer
         initDrawer();
         initBookmarks();
+        loadSavedHistory();
 
         // Adjust layout (only when start on landscape mode)
         int orientation = getResources().getConfiguration().orientation;
@@ -965,9 +991,12 @@ public class NavigationActivity extends Activity
     }
 
     /**
-     * Method that adds a history entry to the history list in the drawer
+     * Method that adds a history entry's view to the history list in the drawer
+     *
+     * @param entry The entry
+     * @param atTop Whether it goes at the top (newest) or the bottom (loaded from the database)
      */
-    private void addHistoryToDrawer(int index, HistoryNavigable navigable) {
+    private void addHistoryToDrawer(final SavedHistory entry, boolean atTop) {
         // hide empty message
         mDrawerHistoryEmpty.setVisibility(View.GONE);
 
@@ -985,18 +1014,18 @@ public class NavigationActivity extends Activity
                 .findViewById(R.id.history_item_directory);
 
         Drawable icon = iconholder.getDrawable("ic_fso_folder_drawable"); //$NON-NLS-1$
-        if (navigable instanceof SearchInfoParcelable) {
+        if (entry.mNavigable instanceof SearchInfoParcelable) {
             icon = iconholder.getDrawable("ic_history_search_drawable"); //$NON-NLS-1$
         }
         iconView.setImageDrawable(icon);
 
-        String title = navigable.getTitle();
+        String title = entry.mTitle;
         if (title == null || title.trim().length() == 0) {
             title = getString(R.string.root_directory_name);
         }
 
         name.setText(title);
-        directory.setText(navigable.getDescription());
+        directory.setText(entry.mPath);
 
         theme.setTextColor(this, name, "text_color");
         theme.setTextColor(this, directory, "text_color");
@@ -1005,20 +1034,177 @@ public class NavigationActivity extends Activity
         view.setOnClickListener(new OnClickListener() {
             @Override
             public void onClick(View v) {
-                final int index = mDrawerHistory.indexOfChild(v);
-                final int count = mDrawerHistory.getChildCount();
-                final History history = mHistory.get(count - index - 1);
-
-                navigateToHistory(history);
+                openSavedHistory(entry);
                 mDrawerLayout.closeDrawer(mDrawer);
             }
         });
 
-        // add as first child
-        mDrawerHistory.addView(view, 0);
+        entry.mView = view;
+        if (atTop) {
+            mDrawerHistory.addView(view, 0);
+        } else {
+            mDrawerHistory.addView(view);
+        }
 
         // Show clear button if history tab is selected
         mClearHistory.setVisibility(mHistoryTab.isSelected() ? View.VISIBLE : View.GONE);
+    }
+
+    /**
+     * Method that loads the saved history from the database, below anything visited meanwhile.
+     */
+    private void loadSavedHistory() {
+        if (mSavedHistoryTask != null) {
+            return;
+        }
+        mSavedHistoryTask = new AsyncTask<Void, Void, List<SavedHistory>>() {
+            @Override
+            protected List<SavedHistory> doInBackground(Void... params) {
+                List<SavedHistory> loaded = new ArrayList<SavedHistory>();
+                Cursor cursor = null;
+                try {
+                    cursor = getContentResolver().query(
+                            History.Columns.CONTENT_URI,
+                            History.Columns.HISTORY_QUERY_COLUMNS,
+                            null, null, History.Columns._ID + " DESC"); //$NON-NLS-1$
+                    if (cursor != null && cursor.moveToFirst()) {
+                        do {
+                            loaded.add(new SavedHistory(
+                                    cursor.getString(History.Columns.HISTORY_TITLE_INDEX),
+                                    cursor.getString(History.Columns.HISTORY_DESCRIPTION_INDEX),
+                                    null));
+                        } while (cursor.moveToNext());
+                    }
+                } catch (Exception e) {
+                    Log.e(TAG, "Failed to load the history", e); //$NON-NLS-1$
+                } finally {
+                    if (cursor != null) {
+                        cursor.close();
+                    }
+                }
+                return loaded;
+            }
+
+            @Override
+            protected void onPostExecute(List<SavedHistory> loaded) {
+                for (SavedHistory entry : loaded) {
+                    if (findSavedHistory(entry.mPath) == null) {
+                        mSavedHistory.add(entry);
+                        addHistoryToDrawer(entry, false);
+                    }
+                }
+                mClearHistory.setVisibility(mHistoryTab.isSelected() && mSavedHistory.size() > 0
+                        ? View.VISIBLE : View.GONE);
+            }
+        };
+        mSavedHistoryTask.execute();
+    }
+
+    private SavedHistory findSavedHistory(String path) {
+        if (path == null) {
+            return null;
+        }
+        for (SavedHistory entry : mSavedHistory) {
+            if (entry.mNavigable == null && path.equals(entry.mPath)) {
+                return entry;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Method that puts a visited folder or search at the top of the drawer's history.
+     */
+    private void recordSavedHistory(HistoryNavigable navigable) {
+        final SavedHistory entry;
+        if (navigable instanceof SearchInfoParcelable) {
+            entry = new SavedHistory(navigable.getTitle(), navigable.getDescription(), navigable);
+        } else if (navigable instanceof NavigationViewInfoParcelable) {
+            final String path = ((NavigationViewInfoParcelable) navigable).getCurrentDir();
+            if (path == null) {
+                return;
+            }
+            // Revisiting moves it to the top
+            removeSavedHistory(path);
+            entry = new SavedHistory(navigable.getTitle(), path, null);
+            final String title = entry.mTitle;
+            AsyncTask.SERIAL_EXECUTOR.execute(new Runnable() {
+                @Override
+                public void run() {
+                    ContentValues values = new ContentValues(2);
+                    values.put(History.Columns.TITLE, title);
+                    values.put(History.Columns.DESCRIPTION, path);
+                    getContentResolver().insert(History.Columns.CONTENT_URI, values);
+                }
+            });
+        } else {
+            return;
+        }
+        mSavedHistory.add(0, entry);
+        addHistoryToDrawer(entry, true);
+
+        // Keep it short: drop the oldest
+        while (mSavedHistory.size() > MAX_SAVED_HISTORY) {
+            SavedHistory oldest = mSavedHistory.get(mSavedHistory.size() - 1);
+            removeSavedHistoryEntry(oldest);
+        }
+    }
+
+    /**
+     * Method that removes a folder from the drawer's history and the database.
+     */
+    private void removeSavedHistory(String path) {
+        SavedHistory entry;
+        while ((entry = findSavedHistory(path)) != null) {
+            removeSavedHistoryEntry(entry);
+        }
+    }
+
+    private void removeSavedHistoryEntry(SavedHistory entry) {
+        mSavedHistory.remove(entry);
+        if (entry.mView != null) {
+            mDrawerHistory.removeView(entry.mView);
+        }
+        mDrawerHistoryEmpty.setVisibility(
+                mDrawerHistory.getChildCount() == 0 ? View.VISIBLE : View.GONE);
+        if (entry.mNavigable == null) {
+            final String path = entry.mPath;
+            AsyncTask.SERIAL_EXECUTOR.execute(new Runnable() {
+                @Override
+                public void run() {
+                    getContentResolver().delete(History.Columns.CONTENT_URI,
+                            History.Columns.DESCRIPTION + " = ?", //$NON-NLS-1$
+                            new String[]{path});
+                }
+            });
+        }
+    }
+
+    /**
+     * Method that opens an entry of the drawer's history.
+     */
+    void openSavedHistory(SavedHistory entry) {
+        if (entry.mNavigable instanceof SearchInfoParcelable) {
+            Intent searchIntent = new Intent(this, SearchActivity.class);
+            searchIntent.setAction(SearchActivity.ACTION_RESTORE);
+            searchIntent.putExtra(SearchActivity.EXTRA_SEARCH_RESTORE,
+                    (Parcelable) entry.mNavigable);
+            startActivityForResult(searchIntent, INTENT_REQUEST_SEARCH);
+            return;
+        }
+        FileSystemObject fso = null;
+        try {
+            fso = CommandHelper.getFileInfo(this, entry.mPath, null);
+        } catch (Exception e) {
+            Log.w(TAG, "Failed to open history " + entry.mPath, e); //$NON-NLS-1$
+        }
+        if (fso == null || !FileHelper.isDirectory(fso)) {
+            // Gone since: forget it
+            removeSavedHistoryEntry(entry);
+            DialogHelper.showToast(this, R.string.msgs_history_unknown, Toast.LENGTH_LONG);
+            return;
+        }
+        getCurrentNavigationView().changeCurrentDir(entry.mPath);
     }
 
     /**
@@ -1844,10 +2030,10 @@ public class NavigationActivity extends Activity
      */
     @Override
     public void onNewHistory(HistoryNavigable navigable) {
-        addHistoryToDrawer(this.mHistory.size(), navigable);
         //Recollect information about current status
         History history = new History(this.mHistory.size(), navigable);
         this.mHistory.add(history);
+        recordSavedHistory(navigable);
     }
 
     /**
@@ -2101,8 +2287,15 @@ public class NavigationActivity extends Activity
      */
     private void clearHistory() {
         this.mHistory.clear();
+        mSavedHistory.clear();
         mDrawerHistory.removeAllViews();
         mDrawerHistoryEmpty.setVisibility(View.VISIBLE);
+        AsyncTask.SERIAL_EXECUTOR.execute(new Runnable() {
+            @Override
+            public void run() {
+                getContentResolver().delete(History.Columns.CONTENT_URI, null, null);
+            }
+        });
     }
 
     /**
@@ -2145,15 +2338,10 @@ public class NavigationActivity extends Activity
             int cc = realHistory.getPosition();
             for (int i = this.mHistory.size() - 1; i >= cc; i--) {
                 this.mHistory.remove(i);
-                mDrawerHistory.removeViewAt(0);
-            }
-
-            if (mDrawerHistory.getChildCount() == 0) {
-                mDrawerHistoryEmpty.setVisibility(View.VISIBLE);
             }
 
             //Navigate
-            boolean clearHistory = mHistoryTab.isSelected() && mHistory.size() > 0;
+            boolean clearHistory = mHistoryTab.isSelected() && mSavedHistory.size() > 0;
             mClearHistory.setVisibility(clearHistory ? View.VISIBLE : View.GONE);
             return true;
 
@@ -2215,7 +2403,6 @@ public class NavigationActivity extends Activity
         }
 
         //Nothing to apply
-        mClearHistory.setVisibility(View.GONE);
         return false;
     }
 
@@ -2300,14 +2487,12 @@ public class NavigationActivity extends Activity
                     String p1 = ((NavigationViewInfoParcelable) history.getItem()).getCurrentDir();
                     if (p0.compareTo(p1) == 0) {
                         this.mHistory.remove(i);
-                        mDrawerHistory.removeViewAt(mDrawerHistory.getChildCount() - i - 1);
-                        mDrawerHistoryEmpty.setVisibility(
-                                mDrawerHistory.getChildCount() == 0 ? View.VISIBLE : View.GONE);
                         updateHistoryPositions();
                     }
                 }
             }
         }
+        removeSavedHistory(fso.getFullPath());
     }
 
     /**
@@ -2533,7 +2718,18 @@ public class NavigationActivity extends Activity
                                 navigableInfo.getCurrentDir());
                 if (vc != null && !vc.isMounted()) {
                     mHistory.remove(i);
-                    mDrawerHistory.removeViewAt(mDrawerHistory.getChildCount() - i - 1);
+                }
+            }
+        }
+        for (int i = mSavedHistory.size() - 1; i >= 0; i--) {
+            SavedHistory entry = mSavedHistory.get(i);
+            if (entry.mNavigable == null) {
+                VirtualMountPointConsole vc =
+                        VirtualMountPointConsole.getVirtualConsoleForPath(entry.mPath);
+                if (vc != null && !vc.isMounted()) {
+                    // Hidden for now, kept in the database
+                    mSavedHistory.remove(i);
+                    mDrawerHistory.removeView(entry.mView);
                 }
             }
         }
