@@ -16,9 +16,12 @@
 
 package com.cyanogenmod.filemanager.util;
 
+import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.content.Context;
 import android.content.Intent;
 import android.media.MediaScannerConnection;
+import android.net.Uri;
 
 import com.cyanogenmod.filemanager.commands.AsyncResultListener;
 import com.cyanogenmod.filemanager.commands.ChangeOwnerExecutable;
@@ -69,12 +72,14 @@ import com.cyanogenmod.filemanager.console.OperationTimeoutException;
 import com.cyanogenmod.filemanager.console.ReadOnlyFilesystemException;
 import com.cyanogenmod.filemanager.console.VirtualMountPointConsole;
 import com.cyanogenmod.filemanager.console.secure.SecureConsole;
+import com.cyanogenmod.filemanager.model.Directory;
 import com.cyanogenmod.filemanager.model.DiskUsage;
 import com.cyanogenmod.filemanager.model.FileSystemObject;
 import com.cyanogenmod.filemanager.model.FolderUsage;
 import com.cyanogenmod.filemanager.model.Group;
 import com.cyanogenmod.filemanager.model.Identity;
 import com.cyanogenmod.filemanager.model.MountPoint;
+import com.cyanogenmod.filemanager.model.ParentDirectory;
 import com.cyanogenmod.filemanager.model.Permissions;
 import com.cyanogenmod.filemanager.model.Query;
 import com.cyanogenmod.filemanager.model.SearchResult;
@@ -87,6 +92,7 @@ import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Stack;
 
 
 /**
@@ -739,6 +745,94 @@ public final class CommandHelper {
         return result;
     }
 
+    private static void recursiveScan(@NonNull final Context context,
+                                      @Nullable String srcPath,
+                                      @NonNull String destPath) {
+        recursiveScan(context, srcPath, destPath, -1);
+    }
+
+    private static class FileSystemObjectWithDepth {
+        public FileSystemObject fso;
+        public int depth;
+
+        public FileSystemObjectWithDepth(FileSystemObject fso, int depth) {
+            this.fso = fso;
+            this.depth = depth;
+        }
+    }
+
+    /**
+     *
+     * @param context
+     * @param srcPath null or the source in which the file is being moved from
+     * @param destPath the root of the path being created
+     */
+    private static void recursiveScan(@NonNull final Context context,
+                                      @Nullable String srcPath,
+                                      @NonNull String destPath,
+                                      int maxDepth) {
+        ArrayList<String> paths = new ArrayList<>();
+        Stack<FileSystemObjectWithDepth> pathsToScan = new Stack<>();
+        try {
+            FileSystemObject fso = getFileInfo(context, destPath, null);
+            if (fso == null) {
+                return;
+            }
+            pathsToScan.push(new FileSystemObjectWithDepth(fso, 0));
+            while (!pathsToScan.isEmpty()) {
+                FileSystemObjectWithDepth fsowd = pathsToScan.pop();
+                fso = fsowd.fso;
+                if (srcPath != null) {
+                    String src = fso.getFullPath().replace(destPath, srcPath);
+                    // Add the path to be deleted
+                    paths.add(MediaHelper.normalizeMediaPath(src));
+                }
+                // Add the path to be added
+                paths.add(MediaHelper.normalizeMediaPath(fso.getFullPath()));
+                if (fso instanceof Directory && (maxDepth == -1 || fsowd.depth < maxDepth)) {
+                    try {
+                        List<FileSystemObject> files =
+                                CommandHelper.listFiles(context, fso.getFullPath(), null);
+
+                        if (files == null) {
+                            continue;
+                        }
+                        for (FileSystemObject file : files) {
+                            if (file instanceof ParentDirectory) {
+                                continue;
+                            }
+                            pathsToScan.push(new FileSystemObjectWithDepth(file, fsowd.depth + 1));
+                        }
+                    } catch (IOException
+                            | ConsoleAllocException
+                            | NoSuchFileOrDirectory
+                            | InsufficientPermissionsException
+                            | CommandNotFoundException
+                            | OperationTimeoutException
+                            | ExecutionException
+                            | InvalidCommandDefinitionException e) {
+                        // Just skip this directory
+                    }
+                }
+
+                if (paths.size() > 100) {
+                    MediaScannerConnection.scanFile(context, paths.toArray(new String[paths.size()]), null, null);
+                    paths.clear();
+                }
+            }
+            MediaScannerConnection.scanFile(context, paths.toArray(new String[paths.size()]), null, null);
+        } catch (IOException
+                | ConsoleAllocException
+                | NoSuchFileOrDirectory
+                | InsufficientPermissionsException
+                | CommandNotFoundException
+                | OperationTimeoutException
+                | ExecutionException
+                | InvalidCommandDefinitionException e) {
+            // Just stop scanning
+        }
+    }
+
     /**
      * Method that moves a file system object.
      *
@@ -767,10 +861,11 @@ public final class CommandHelper {
             CommandNotFoundException, OperationTimeoutException,
             ExecutionException, InvalidCommandDefinitionException, ReadOnlyFilesystemException,
             CancelledOperationException {
+
         Console cSrc = ensureConsoleForFile(context, console, src);
         Console cDst = ensureConsoleForFile(context, console, dst);
         boolean ret = true;
-        if (cSrc.equals(cDst)) {
+        if (cSrc.equals(cDst) && !FileHelper.isSamePath(src, dst)) {
             // Is safe to use the same console
             MoveExecutable executable =
                     cSrc.getExecutableFactory().newCreator().createMoveExecutable(src, dst);
@@ -810,16 +905,18 @@ public final class CommandHelper {
 
         // Do media scan (don't scan the file if is virtual file)
         if (ret) {
-            File parent = new File(src).getParentFile();
-            if (parent != null) {
-                if (!VirtualMountPointConsole.isVirtualStorageResource(parent.getAbsolutePath())) {
-                    MediaScannerConnection.scanFile(context, new String[]{
-                            MediaHelper.normalizeMediaPath(parent.getAbsolutePath())}, null, null);
-                }
-            }
-            if (!VirtualMountPointConsole.isVirtualStorageResource(parent.getAbsolutePath())) {
-                MediaScannerConnection.scanFile(context, new String[]{
-                        MediaHelper.normalizeMediaPath(dst)}, null, null);
+            File parent = new File(dst).getParentFile();
+            if ((parent != null && !VirtualMountPointConsole.isVirtualStorageResource(parent
+                    .getAbsolutePath()))) {
+                // Scan source
+                MediaScannerConnection.scanFile(context, new String[] {
+                        MediaHelper.normalizeMediaPath(src) }, null, null);
+
+                // Recursive scan of the parent dir of the dest. This mitigates a VFAT
+                // issue where a file named "foo." will silently be renamed as "foo".
+                // This ensures that we report the correct filename to the media scanner
+                // by re-reading the filename from the file system.
+                recursiveScan(context, null, parent.getAbsolutePath(), 1);
             }
         }
 
@@ -854,10 +951,11 @@ public final class CommandHelper {
             CommandNotFoundException, OperationTimeoutException,
             ExecutionException, InvalidCommandDefinitionException, ReadOnlyFilesystemException,
             CancelledOperationException {
+
         Console cSrc = ensureConsoleForFile(context, console, src);
         Console cDst = ensureConsoleForFile(context, console, dst);
         boolean ret = true;
-        if (cSrc.equals(cDst)) {
+        if (cSrc.equals(cDst) && !FileHelper.isSamePath(src, dst)) {
             // Is safe to use the same console
             CopyExecutable executable =
                     cSrc.getExecutableFactory().newCreator().createCopyExecutable(src, dst);
@@ -898,8 +996,7 @@ public final class CommandHelper {
         // Do media scan (don't scan the file if is virtual file)
         if (ret) {
             if (!VirtualMountPointConsole.isVirtualStorageResource(dst)) {
-                MediaScannerConnection.scanFile(context, new String[]{
-                        MediaHelper.normalizeMediaPath(dst)}, null, null);
+                recursiveScan(context, null, dst);
             }
         }
 
