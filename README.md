@@ -33,8 +33,43 @@ All Apache 2.0; each directory keeps its own NOTICE/licence files.
 - Unused `org.apache.http` import dropped; tests not built.
 - Mount points come from `/proc/mounts`. Toybox `mount` prints `dev on dir type t (opts)`, which the parser (written for `/proc/mounts` lines) rejected, so nothing on a read-only mount could be changed.
 - Mount points match whole path components. On system-as-root `/system` is part of `/`, and a plain prefix match put `/system/...` under `/sys`.
-- Theme is a list: System default (the default; dark while the system's dark theme is on), Light or Dark, instead of the swipe-through theme picker. The launch window follows the system's dark theme too, so the app no longer flashes light when it opens.
-- Renamed to CM Files, with an adaptive launcher icon (the folder redrawn as a vector).
+- Theme is chosen right on the settings page: System default (the default; dark while the system's dark theme is on), Light or Dark, instead of the swipe-through theme picker on a page of its own. The launch window follows the system's dark theme too, so the app no longer opens with a light flash.
+- Renamed to CM Files, with an adaptive launcher icon: the original folder, offset like the stock Files icon, on dark blue. The title bar keeps the original icon.
+- Ported from CM 12.0/12.1 (Android 5.0/5.1), kept in the 4.4 look:
+
+  | Upstream | Change |
+  |---|---|
+  | `87ae08de` `a52acddd` | Shell console without su: non-root devices get the shell console; root mode needs su (our run-time su lookup kept) |
+  | `96f8e4ee` | `WRITE_MEDIA_STORAGE` for devices without root |
+  | `e6dee74c` `879985ef` | Folder picking for other apps |
+  | `010d820a` `ac0280f3` | Sort by size and by type |
+  | `fe4789b4` | Don't copy a folder into itself |
+  | `e3922e43` | USB OTG: follow media mounts, skip unmounted volumes |
+  | `ac44c199` | Say when a copy fails for lack of space |
+  | `7e13ec2f` `2ed5f893` `5911442c` `bd79d582` `2444ef32` | Cancel copies (faster nio copy); no partial file left behind |
+  | `d0d367d2` | Right-to-left layouts; our older layouts converted the same way |
+  | `58395bbe` and CM 12.1's search | Search results stream in while searching, with a file type tag and filter |
+- Fixes from CM 13.0 and 14.1 (Android 6.0/7.1; 14.1 was the last branch):
+
+  | Upstream | Change |
+  |---|---|
+  | `26fd0d7e` and its follow-ups | Runtime storage permission: setup waits for it; a denial offers to ask again or opens the app's settings (a Holo dialog, not CM 13's Snackbar) |
+  | `56d14850` `65db0406` | toybox: `df -h` and its parser, so Disk usage reads right; our Android 10 command list kept |
+  | `0c04e1da` | Mount lines with or without `on`/`type`; dump and pass read from `/proc/mounts` |
+  | `358590de` `dd4956d3` `5d690ddc` `70addacb` `faa6c468` | CM 13.0's file type table (Opus, APE, MS Office, 7z, AMR, 3GP icon; unknown files are generic data) |
+  | `e337edcb` `d027047f` `1ebecf92` `de3fb3d0` `2274d21b` | Rename on FAT storage; search fixes (bad results, Cyrillic names, spinner on failure) |
+  | `a836aa8e` `901e396c` `740efc63` | Shell deadlock, null checks, editor race |
+  | `5afe58bb` `825c86e9` `5042221d` `80077de4` `d686360e` | One actions dialog at a time; icon view and popups after rotation; popup height; word-wrap message |
+  | `bbf22661` `029bcc59` `83abccb0` | Folder/file picker: read grant, permission request, no cursor types |
+  | `a0cd1eeb` `bb9e0c53` and secure-storage menu fixes | No access-mode setting without root; settings refresh on return |
+
+  | `52f0f09d` `1aea5a87` | Saved history: the drawer's History list survives quitting (folders, newest first, 50 kept; searches for the session), apart from the back stack |
+  | `486c19ad` `d629b5aa` `7c7584cd` `59c9f191` `b0829d61` `85bde2ea` | Disk usage by file type: a background index of each storage volume colours the graph, with a legend ("Other" for files of no known type) |
+  | `92ac0ff6` `95c92cbf` `ebddaa95` | Send is left out when no app takes the file (written into our 4.4 sharing code) |
+  | `037d6356` `967dc870` `df97de0c` | Media scan covers a moved folder's contents; FAT renames ("foo." saved as "foo") and case-only renames |
+
+  Left out: CM 13's Material styles and the modal loading dialog (4.4's inline spinner kept).
+- Newer file types on top of CM 13.0's table: webp, heic/heif, avif, jxl; camera RAW (dng, arw, cr2/cr3, nef, raf, orf, rw2); dsf/dff, wv, mpc; mobi, azw3, fb2, cbz, cbr; subtitles (srt, vtt, ass/ssa, sub); md, yaml, toml, ini, sql and more source code; split APKs (apks, xapk, apkm), aab, obb; zst, lz4, br; gpx, kml/kmz, torrent, woff/woff2, sqlite, ovpn, pem, kdbx, odg. `ts` stays MPEG transport stream video.
 
 **Live wallpapers:**
 - RenderScript graphics: Android 10's compiler rejects `#pragma stateStore/stateVertex(parent)`, so scripts ran with the default no-blend state (black squares around particles). Galaxy4, NoiseField and PhaseBeam now pass their `ProgramStore`/`ProgramRaster` to the script and bind them in `root()`.
