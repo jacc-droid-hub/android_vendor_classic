@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <!-- Delete: a straight-sided bin with a lid and handle, slots cut out -->
+  <defs><mask id="m"><rect width="64" height="64" fill="#fff"/>
+    <rect x="28.5" y="10.5" width="7" height="2.5" fill="#000"/>
+    <rect x="24" y="26" width="3" height="24" fill="#000"/>
+    <rect x="30.5" y="26" width="3" height="24" fill="#000"/>
+    <rect x="37" y="26" width="3" height="24" fill="#000"/>
+  </mask></defs>
+  <g fill="#333333" opacity="0.6" mask="url(#m)">
+    <path d="M26,9 H38 V13 H48 V18 H16 V13 H26 Z"/>
+    <path d="M18,21 H46 L44,55 H20 Z"/>
+  </g>
+</svg>

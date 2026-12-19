@@ -1,5 +1,31 @@
-CyanogenMod File Manager
-========================
+CM Files
+========
+CyanogenMod File Manager, brought up to Android 10
+
+Version 2.1.0
+-------------
+For Android 10 (LineageOS 17.1):
+* Works with toybox and with Magisk root
+* Asks for storage access when it needs it
+* Mounts, disk usage and storage volumes read right again
+* Theme setting: System default, Light or Dark
+* The 4.3 icons, redrawn to stay sharp on any screen
+* Settings pages slide in instead of fading through each other
+
+From later versions (CM 12 to 14), in the 4.4 look:
+* Sort by size and by type
+* Folder picking for other apps
+* USB OTG storage
+* Copies can be cancelled, and say when space runs out
+* Search results appear while searching, with a type filter
+* Saved history
+* Disk usage by file type
+* Send is left out when no app can take the file
+* Right-to-left layouts
+* Shell console without root
+* Newer file types, such as Opus, WebP, EPUB and MKV
+* Fixes for renaming on FAT storage, case-only renames and
+  media scans of moved folders, and many others
 
 Version 2.0.0
 -------------

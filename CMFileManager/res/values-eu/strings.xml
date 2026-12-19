@@ -289,7 +289,7 @@
   <string name="pref_editor">Editorearen aukerak</string>
   <string name="pref_themes">Gaiak</string>
   <string name="pref_about">Honi buruz</string>
-  <string name="pref_about_summary">CM Files v<xliff:g id="version">%1$s</xliff:g>\nCopyright \u00A9 2012–2014 The CyanogenMod Project</string>
+  <string name="pref_about_summary">CM Files v<xliff:g id="version">%1$s</xliff:g>\nCopyright \u00A9 2012–2016 The CyanogenMod Project</string>
   <string name="pref_general_behaviour_category">Orokorra</string>
   <string name="pref_case_sensitive_sort">Bereizi maiuskulak eta minuskulak</string>
   <string name="pref_case_sensitive_sort_summary">Bilaketa emaitzetan edo nabigatzean maiuskulak/minuskulak kontuan izan</string>

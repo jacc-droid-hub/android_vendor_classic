@@ -34,7 +34,9 @@ All Apache 2.0; each directory keeps its own NOTICE/licence files.
 - Mount points come from `/proc/mounts`. Toybox `mount` prints `dev on dir type t (opts)`, which the parser (written for `/proc/mounts` lines) rejected, so nothing on a read-only mount could be changed.
 - Mount points match whole path components. On system-as-root `/system` is part of `/`, and a plain prefix match put `/system/...` under `/sys`.
 - Theme is chosen right on the settings page: System default (the default; dark while the system's dark theme is on), Light or Dark, instead of the swipe-through theme picker on a page of its own. The launch window follows the system's dark theme too, so the app no longer opens with a light flash.
-- Renamed to CM Files. Icons are 4.3's (cm-10.2): the glossy teal app, editor, settings and folder icons, which 4.4 had replaced with flat blue ones. The adaptive launcher icon is the 4.3 icon laid out like the stock Files icon: enlarged, running off the right and bottom with the ring whole, on teal. The title bar shows the plain 4.3 icon. All of these are exported at every density, up to xxxhdpi, from a vector redraw of the 4.3 icon kept in `CMFileManager/art/`.
+- Renamed to CM Files. Icons are 4.3's (cm-10.2): the glossy teal app, editor, settings and folder icons, which 4.4 had replaced with flat blue ones. The adaptive launcher icon is the 4.3 icon laid out like the stock Files icon: enlarged, running off the right and bottom with the ring whole, on teal. The title bar shows the plain 4.3 icon. All of these are exported at every density, up to xxxhdpi, from a vector redraw of the 4.3 icon kept in `CMFileManager/art/`. The settings, delete and print action icons 4.4 added are redrawn in the 4.3 Holo style the same way. 4.4's key and cloud (secure and remote storage) stay, with their folder badges centred on the folder and sized to it at every density.
+- Settings pages open as screens of their own and slide in from the right, as in 4.4. Since Android 5 they were swapped in with a cross-fade, which drew two settings lists over each other.
+- Version 2.1.0, with a changelog entry and About line for this port.
 - Ported from CM 12.0/12.1 (Android 5.0/5.1), kept in the 4.4 look:
 
   | Upstream | Change |
@@ -62,7 +64,6 @@ All Apache 2.0; each directory keeps its own NOTICE/licence files.
   | `5afe58bb` `825c86e9` `5042221d` `80077de4` `d686360e` | One actions dialog at a time; icon view and popups after rotation; popup height; word-wrap message |
   | `bbf22661` `029bcc59` `83abccb0` | Folder/file picker: read grant, permission request, no cursor types |
   | `a0cd1eeb` `bb9e0c53` and secure-storage menu fixes | No access-mode setting without root; settings refresh on return |
-
   | `52f0f09d` `1aea5a87` | Saved history: the drawer's History list survives quitting (folders, newest first, 50 kept; searches for the session), apart from the back stack |
   | `486c19ad` `d629b5aa` `7c7584cd` `59c9f191` `b0829d61` `85bde2ea` | Disk usage by file type: a background index of each storage volume colours the graph, with a legend ("Other" for files of no known type) |
   | `92ac0ff6` `95c92cbf` `ebddaa95` | Send is left out when no app takes the file (written into our 4.4 sharing code) |

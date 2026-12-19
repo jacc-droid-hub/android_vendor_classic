@@ -617,6 +617,7 @@ public class SearchActivity extends Activity
                         PreferenceActivity.EXTRA_SHOW_FRAGMENT,
                         SearchPreferenceFragment.class.getName());
                 startActivity(settings);
+                SettingsPreferences.slideIn(this);
                 break;
 
             default:

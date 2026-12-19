@@ -933,6 +933,7 @@ public class EditorActivity extends Activity implements TextWatcher {
                                 PreferenceActivity.EXTRA_SHOW_FRAGMENT,
                                 EditorPreferenceFragment.class.getName());
                         startActivity(settings);
+                        SettingsPreferences.slideIn(EditorActivity.this);
                         break;
                 }
                 popup.dismiss();

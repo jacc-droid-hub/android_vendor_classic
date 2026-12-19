@@ -17,6 +17,7 @@
 package com.cyanogenmod.filemanager.activities.preferences;
 
 import android.app.ActionBar;
+import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.Fragment;
 import android.content.BroadcastReceiver;
@@ -168,11 +169,41 @@ public class SettingsPreferences extends PreferenceActivity {
     }
 
     /**
+     * Slides a settings page in from the right over the screen that opened it. Call right
+     * after starting it. The default Holo transition fades the two into each other, and
+     * settings pages line up row for row, so their text overlapped while it ran.
+     *
+     * @param activity The activity that just started a settings page
+     */
+    public static void slideIn(Activity activity) {
+        activity.overridePendingTransition(R.anim.slide_in_from_right, R.anim.hold_out);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public void finish() {
+        super.finish();
+        // Slides back out to the right, the reverse of slideIn()
+        overridePendingTransition(R.anim.hold_in, R.anim.slide_out_to_right);
+    }
+
+    /**
      * {@inheritDoc}
      */
     @Override
     public void onHeaderClick(Header header, int position) {
         if (header.id != R.id.pref_theme_header) {
+            if (header.fragment != null && !isMultiPane()) {
+                // Open the page as a screen of its own, as 4.4 did. Since Android 5 the page
+                // is swapped into this screen with a cross-fade, which drew the two lists
+                // over each other (and an empty screen on Back).
+                startWithFragment(header.fragment, header.fragmentArguments, null, 0,
+                        header.breadCrumbTitleRes, header.breadCrumbShortTitleRes);
+                slideIn(this);
+                return;
+            }
             super.onHeaderClick(header, position);
             return;
         }

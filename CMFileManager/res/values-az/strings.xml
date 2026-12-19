@@ -289,7 +289,7 @@
   <string name="pref_editor">Düzəlişçi seçimləri</string>
   <string name="pref_themes">Temalar</string>
   <string name="pref_about">Haqqında</string>
-  <string name="pref_about_summary">CM Files v<xliff:g id="version">%1$s</xliff:g>\nMüəlliflik hüququ \u00A9 2012–2014 CyanogenMod Layihəsi</string>
+  <string name="pref_about_summary">CM Files v<xliff:g id="version">%1$s</xliff:g>\nMüəlliflik hüququ \u00A9 2012–2016 CyanogenMod Layihəsi</string>
   <string name="pref_general_behaviour_category">Ümumi</string>
   <string name="pref_case_sensitive_sort">Hərf ölçüsünə həssas</string>
   <string name="pref_case_sensitive_sort_summary">Axtarış nəticələri arasında naviqasiya və ya çeşidləmə hərf ölçüsünü diqqətə alın</string>

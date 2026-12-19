@@ -12,6 +12,14 @@ the original's 92-unit grid. The rest are built from it:
   and down so it runs off the right and bottom, with the panel carried straight
   down in place of its rounded bottom and shadow.
 
+Three of the action icons that 4.4 added, redrawn in the 4.3 (Holo) style: sharp
+geometric shapes in #333333 at 60%, details cut out, on a 64-unit (32 dp) grid, exported
+at 32 dp (32 to 128 px): `ic_holo_light_settings.svg` (gear),
+`ic_holo_light_delete.svg` (bin) and `ic_holo_light_print.svg`. The secure (key) and
+remote (cloud) icons and folder badges stay 4.4's; the badges are moved so both sit in
+the middle of the folder's front panel and resized to the folder's 48 dp at every
+density (upstream's mdpi and hdpi badges were smaller than the folder).
+
 The PNGs in `res/` are exported from these: 48 units per 48 dp for the icons
 (48, 72, 96, 144 and 192 px), 108 dp for the foreground (108 to 432 px). The
 shadow uses an SVG blur, which Android vector drawables don't have, so the app
