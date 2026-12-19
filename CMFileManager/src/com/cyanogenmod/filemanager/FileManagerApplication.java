@@ -23,6 +23,8 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.ApplicationInfo;
 import android.content.res.Configuration;
+import android.os.Environment;
+import android.os.storage.StorageVolume;
 import android.util.Log;
 
 import com.cyanogenmod.filemanager.console.Console;
@@ -35,11 +37,13 @@ import com.cyanogenmod.filemanager.preferences.AccessMode;
 import com.cyanogenmod.filemanager.preferences.FileManagerSettings;
 import com.cyanogenmod.filemanager.preferences.ObjectStringIdentifier;
 import com.cyanogenmod.filemanager.preferences.Preferences;
+import com.cyanogenmod.filemanager.service.MimeTypeIndexService;
 import com.cyanogenmod.filemanager.ui.ThemeManager;
 import com.cyanogenmod.filemanager.ui.ThemeManager.Theme;
 import com.cyanogenmod.filemanager.util.AIDHelper;
 import com.cyanogenmod.filemanager.util.AndroidHelper;
 import com.cyanogenmod.filemanager.util.MimeTypeHelper;
+import com.cyanogenmod.filemanager.util.StorageHelper;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -199,6 +203,18 @@ public final class FileManagerApplication extends Application {
         }
         init();
         register();
+
+        // Kick off usage by mime type indexing for external storage; most likely use case for
+        // file manager
+        File externalStorage = Environment.getExternalStorageDirectory();
+        MimeTypeIndexService.indexFileRoot(this, externalStorage.getAbsolutePath());
+        MimeTypeIndexService.indexFileRoot(this, Environment.getRootDirectory().getAbsolutePath());
+        StorageVolume[] storageVolumes = StorageHelper.getStorageVolumes(this, true);
+        for (StorageVolume storageVolume : storageVolumes) {
+            MimeTypeIndexService.indexFileRoot(this, storageVolume.getPath());
+        }
+
+
     }
 
     /**

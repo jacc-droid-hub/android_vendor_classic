@@ -120,4 +120,9 @@
     <dimen name="print_text_size">6sp</dimen>
     <!-- Print page margins -->
     <dimen name="print_page_margins">5dp</dimen>
+
+    <!-- Disk usage legend (CM 12.0) -->
+    <dimen name="legend_title_textSize">9sp</dimen>
+    <dimen name="legend_title_paddingLeft">3dp</dimen>
+    <dimen name="legend_padding">10dp</dimen>
 </resources>
