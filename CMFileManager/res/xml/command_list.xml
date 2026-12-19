@@ -45,7 +45,7 @@
 
   <!-- FileSystem -->
   <command commandId="mount" commandPath="/system/bin/mount" commandArgs="-o %1$s,remount -t %2$s %3$s" />
-  <command commandId="mountpointinfo" commandPath="/system/bin/mount" commandArgs="" />
+  <command commandId="mountpointinfo" commandPath="/system/bin/cat" commandArgs="/proc/mounts" />
 
   <!-- List/Find/Info -->
   <command commandId="ls" commandPath="/system/bin/ls" commandArgs="%1$s 1&gt; /dev/null &amp;&amp; /system/bin/stat -t %1$s.* %1$s* 2&gt; /dev/null" />

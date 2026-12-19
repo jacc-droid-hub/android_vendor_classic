@@ -118,7 +118,11 @@ public final class MountPointHelper {
             int cc = sMountPoints.size();
             for (int i = 0; i < cc; i++) {
                 MountPoint mp = sMountPoints.get(i);
-                if (dir.startsWith(mp.getMountPoint())) {
+                // Match whole path components: "/system/media" is under "/" on system-as-root
+                // devices, not under "/sys"
+                String point = mp.getMountPoint();
+                if (dir.equals(point) || point.equals("/") //$NON-NLS-1$
+                        || dir.startsWith(point.endsWith("/") ? point : point + "/")) { //$NON-NLS-1$ //$NON-NLS-2$
                     return mp;
                 }
             }
