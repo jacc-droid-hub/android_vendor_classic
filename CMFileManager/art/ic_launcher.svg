@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 92 92" width="92" height="92">
+  <!-- CM File Manager icon from CM 10.2 (Android 4.3), redrawn as a vector to match
+       res/drawable-xhdpi/ic_launcher.png (92x92) shape for shape. -->
+  <defs>
+    <linearGradient id="panel" gradientUnits="userSpaceOnUse" x1="0" y1="26" x2="0" y2="80.55">
+      <stop offset="0.0000" stop-color="#1185B6"/>
+      <stop offset="0.0092" stop-color="#1185B6"/>
+      <stop offset="0.0275" stop-color="#157299"/>
+      <stop offset="0.0458" stop-color="#227FA6"/>
+      <stop offset="0.0642" stop-color="#4CA9D0"/>
+      <stop offset="0.0825" stop-color="#4EABD2"/>
+      <stop offset="0.1008" stop-color="#3E9BC2"/>
+      <stop offset="0.1192" stop-color="#3F9CC3"/>
+      <stop offset="0.2841" stop-color="#3693BA"/>
+      <stop offset="0.3575" stop-color="#318EB5"/>
+      <stop offset="0.4491" stop-color="#2E8BB2"/>
+      <stop offset="0.5408" stop-color="#2986AD"/>
+      <stop offset="0.6324" stop-color="#2683AA"/>
+      <stop offset="0.7241" stop-color="#227FA6"/>
+      <stop offset="0.8158" stop-color="#1C79A0"/>
+      <stop offset="0.8891" stop-color="#157298"/>
+      <stop offset="0.9441" stop-color="#147198"/>
+      <stop offset="0.9624" stop-color="#0C6990"/>
+      <stop offset="0.9808" stop-color="#02628C"/>
+      <stop offset="1.0000" stop-color="#02628C"/>
+    </linearGradient>
+    <linearGradient id="shadow" gradientUnits="userSpaceOnUse" x1="0" y1="80" x2="0" y2="87">
+      <stop offset="0" stop-color="#000" stop-opacity="0.12"/>
+      <stop offset="0.57" stop-color="#000" stop-opacity="0.12"/>
+      <stop offset="0.66" stop-color="#000" stop-opacity="0.06"/>
+      <stop offset="0.74" stop-color="#000" stop-opacity="0.025"/>
+      <stop offset="1" stop-color="#000" stop-opacity="0.02"/>
+    </linearGradient>
+    <linearGradient id="shadowfade" gradientUnits="userSpaceOnUse" x1="0" y1="80.5" x2="0" y2="87.6">
+      <stop offset="0" stop-color="#000" stop-opacity="0.15"/>
+      <stop offset="0.25" stop-color="#000" stop-opacity="0.125"/>
+      <stop offset="0.52" stop-color="#000" stop-opacity="0.06"/>
+      <stop offset="0.72" stop-color="#000" stop-opacity="0.025"/>
+      <stop offset="1" stop-color="#000" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="blurx" x="-10%" y="-50%" width="120%" height="200%">
+      <feGaussianBlur stdDeviation="1.8 0.3"/>
+    </filter>
+  </defs>
+  <!-- Shadow: darkest right under the folder, fading out smoothly below it and at the ends -->
+  <path d="M9,79 H83.5 V87.6 H9 Z" fill="url(#shadowfade)" filter="url(#blurx)"/>
+  <!-- Paper: grey edge, light grey line, white sheet, off-white tab -->
+  <path d="M5.95,28 V17.25 Q5.95,15.25 7.95,15.25 H31.44 L37.17,21.17 H83 Q86,21.17 86,24.17 V28 Z" fill="#9EA199"/>
+  <path d="M7.3,28 V18.3 Q7.3,16.95 8.65,16.95 H31.1 L36.1,22.0 H82.9 Q84.9,22.0 84.9,24.0 V28 Z" fill="#B6B7B0"/>
+  <path d="M7.3,28 V18.3 Q7.3,16.95 8.65,16.95 H31.1 L35.2,21.1 V23.0 H82.9 Q84.9,23.0 84.9,25.0 V28 Z" fill="#FFFFFF"/>
+  <path d="M9,25 V19.6 Q9,19 9.6,19 H31.2 L34.5,22.3 V25 Z" fill="#F7F7F6"/>
+  <!-- Front panel -->
+  <path d="M4.55,26 H87.45 A2.5,2.5 0 0 1 89.95,28.5 L87.7,77.5 Q87.6,80.55 84.7,80.55 H7.3 Q4.4,80.55 4.3,77.5 L2.05,28.5 A2.5,2.5 0 0 1 4.55,26 Z" fill="url(#panel)"/>
+  <!-- Darker rim along the sides -->
+  <path d="M2.7,29 L4.95,77.4 M89.3,29 L87.05,77.4" stroke="#09668E" stroke-width="1.3" stroke-opacity="0.9" fill="none"/>
+  <!-- Arrow ring: a faint blue edge, then white; the arrowhead sits in a notch -->
+  <g stroke="#1480B4" stroke-opacity="0.75" fill="none">
+    <path d="M60.16,58.51 A15.49,15.49 0 1 1 60.45,51.81" stroke-width="7.26"/>
+    <path d="M59.8,50.3 L65.8,58.9 L54.4,58.9 Z" stroke-width="1.0" stroke-linejoin="round"/>
+  </g>
+  <path d="M60.16,58.51 A15.49,15.49 0 1 1 60.45,51.81" stroke="#FFFFFF" stroke-width="6.26" fill="none"/>
+  <path d="M60,47.4 L65.3,55 L55.2,55 Z" fill="url(#panel)" stroke="#1A84B5" stroke-width="0.6" stroke-opacity="0.6" stroke-linejoin="round"/>
+  <path d="M59.8,50.3 L65.8,58.9 L54.4,58.9 Z" fill="#FFFFFF"/>
+</svg>
