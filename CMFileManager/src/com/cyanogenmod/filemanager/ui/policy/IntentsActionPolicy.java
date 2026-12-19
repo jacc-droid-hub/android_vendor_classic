@@ -48,6 +48,7 @@ import com.cyanogenmod.filemanager.util.ResourcesHelper;
 
 import java.io.File;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
@@ -136,29 +137,8 @@ public final class IntentsActionPolicy extends ActionsPolicy {
     public static void sendFileSystemObject(
             final Context ctx, final FileSystemObject fso,
             OnCancelListener onCancelListener, OnDismissListener onDismissListener) {
-        try {
-            // Create the intent to
-            Intent intent = new Intent();
-            intent.setAction(android.content.Intent.ACTION_SEND);
-            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            intent.setType(MimeTypeHelper.getMimeType(ctx, fso));
-            Uri uri = getUriFromFile(ctx, fso);
-            intent.putExtra(Intent.EXTRA_STREAM, uri);
-
-            // Resolve the intent
-            resolveIntent(
-                    ctx,
-                    intent,
-                    true,
-                    null,
-                    0,
-                    R.string.associations_dialog_sendwith_title,
-                    R.string.associations_dialog_sendwith_action,
-                    false, onCancelListener, onDismissListener);
-
-        } catch (Exception e) {
-            ExceptionUtil.translateException(ctx, e);
-        }
+        sendMultipleFileSystemObject(
+                ctx, Arrays.asList(fso), onCancelListener, onDismissListener);
     }
 
     /**
@@ -174,48 +154,10 @@ public final class IntentsActionPolicy extends ActionsPolicy {
             final Context ctx, final List<FileSystemObject> fsos,
             OnCancelListener onCancelListener, OnDismissListener onDismissListener) {
         try {
-            // Create the intent to
-            Intent intent = new Intent();
-            intent.setAction(android.content.Intent.ACTION_SEND_MULTIPLE);
-            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-
-            // Create an array list of the uris to send
-            ArrayList<Uri> uris = new ArrayList<Uri>();
-            int cc = fsos.size();
-            String lastMimeType = null;
-            boolean sameMimeType = true;
-            for (int i = 0; i < cc; i++) {
-                FileSystemObject fso = fsos.get(i);
-
-                // Folders are not allowed
-                if (FileHelper.isDirectory(fso)) continue;
-
-                // Check if we can use a unique mime/type
-                String mimeType = MimeTypeHelper.getMimeType(ctx, fso);
-                if (mimeType == null) {
-                    sameMimeType = false;
-                }
-                if (sameMimeType &&
-                    (mimeType != null && lastMimeType != null &&
-                     mimeType.compareTo(lastMimeType) != 0)) {
-                    sameMimeType = false;
-                }
-                lastMimeType = mimeType;
-
-                // Add the uri
-                uris.add(getUriFromFile(ctx, fso));
-            }
-            if (sameMimeType) {
-                intent.setType(lastMimeType);
-            } else {
-                intent.setType(MimeTypeHelper.ALL_MIME_TYPES);
-            }
-            intent.putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris);
-
             // Resolve the intent
             resolveIntent(
                     ctx,
-                    intent,
+                    getFsoSendIntent(ctx, fsos),
                     true,
                     null,
                     0,
@@ -226,6 +168,76 @@ public final class IntentsActionPolicy extends ActionsPolicy {
         } catch (Exception e) {
             ExceptionUtil.translateException(ctx, e);
         }
+    }
+
+    /**
+     * Method that returns whether any app takes the files, so Send can be left out of the
+     * menu when none does (CM 13.0's 92ac0ff6, 95c92cbf and ebddaa95).
+     */
+    public static boolean sendHandledByAnyActivity(
+            final Context ctx, final List<FileSystemObject> fsos) {
+        try {
+            return ctx.getPackageManager().queryIntentActivities(
+                    getFsoSendIntent(ctx, fsos), 0).size() > 0;
+        } catch (Exception e) {
+            // Keep Send; choosing it says what went wrong
+            return true;
+        }
+    }
+
+    public static boolean sendHandledByAnyActivity(
+            final Context ctx, final FileSystemObject fso) {
+        return sendHandledByAnyActivity(ctx, Arrays.asList(fso));
+    }
+
+    /**
+     * Method that creates the intent to send files: ACTION_SEND for one, ACTION_SEND_MULTIPLE
+     * for more. Folders are left out.
+     */
+    private static Intent getFsoSendIntent(
+            final Context ctx, final List<FileSystemObject> fsos) {
+        Intent intent = new Intent();
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+
+        // Create an array list of the uris to send
+        ArrayList<Uri> uris = new ArrayList<Uri>();
+        int cc = fsos.size();
+        String lastMimeType = null;
+        boolean sameMimeType = true;
+        for (int i = 0; i < cc; i++) {
+            FileSystemObject fso = fsos.get(i);
+
+            // Folders are not allowed
+            if (FileHelper.isDirectory(fso)) continue;
+
+            // Check if we can use a unique mime/type
+            String mimeType = MimeTypeHelper.getMimeType(ctx, fso);
+            if (mimeType == null) {
+                sameMimeType = false;
+            }
+            if (sameMimeType &&
+                (mimeType != null && lastMimeType != null &&
+                 mimeType.compareTo(lastMimeType) != 0)) {
+                sameMimeType = false;
+            }
+            lastMimeType = mimeType;
+
+            // Add the uri
+            uris.add(getUriFromFile(ctx, fso));
+        }
+        if (sameMimeType && lastMimeType != null) {
+            intent.setType(lastMimeType);
+        } else {
+            intent.setType(MimeTypeHelper.ALL_MIME_TYPES);
+        }
+        if (uris.size() == 1) {
+            intent.setAction(Intent.ACTION_SEND);
+            intent.putExtra(Intent.EXTRA_STREAM, uris.get(0));
+        } else {
+            intent.setAction(Intent.ACTION_SEND_MULTIPLE);
+            intent.putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris);
+        }
+        return intent;
     }
 
     /**

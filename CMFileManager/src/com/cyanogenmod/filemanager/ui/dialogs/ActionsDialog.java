@@ -661,6 +661,9 @@ public class ActionsDialog implements OnItemClickListener, OnItemLongClickListen
                 menu.removeItem(R.id.mnu_actions_open);
                 menu.removeItem(R.id.mnu_actions_open_with);
                 menu.removeItem(R.id.mnu_actions_send);
+            } else if (!IntentsActionPolicy.sendHandledByAnyActivity(this.mContext, this.mFso)) {
+                // No app takes this file
+                menu.removeItem(R.id.mnu_actions_send);
             }
 
             // Create link (not allow in storage volume)
@@ -768,7 +771,8 @@ public class ActionsDialog implements OnItemClickListener, OnItemLongClickListen
                             break;
                         }
                     }
-                    if (!areAllFiles) {
+                    if (!areAllFiles || !IntentsActionPolicy.sendHandledByAnyActivity(
+                            this.mContext, selection)) {
                         menu.removeItem(R.id.mnu_actions_send_selection);
                     }
                 }
