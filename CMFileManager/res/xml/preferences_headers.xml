@@ -27,9 +27,10 @@
     <header
       android:fragment="com.cyanogenmod.filemanager.activities.preferences.EditorPreferenceFragment"
       android:title="@string/pref_editor" />
+    <!-- Theme: a list right here (SettingsPreferences.onHeaderClick), not a page of its own -->
     <header
-      android:fragment="com.cyanogenmod.filemanager.activities.preferences.ThemesPreferenceFragment"
-      android:title="@string/pref_themes" />
+      android:id="@+id/pref_theme_header"
+      android:title="@string/pref_theme" />
     <header
       android:title="@string/pref_about"
       android:summary="@null" />

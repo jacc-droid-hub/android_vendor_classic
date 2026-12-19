@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Foreground of the adaptive launcher icon (mipmap-anydpi-v26/ic_launcher.xml): the
-     drawable-*/ic_launcher.png folder, scaled to fit the 66dp safe zone. -->
+     drawable-*/ic_launcher.png folder, laid out like the stock Files icon. Its top left
+     corner and tab show at the upper left, it runs off the right and bottom, and the white
+     ring sits near the right edge. The visible shape is the circle of radius 36 at the
+     centre; the ring's outer edge stays about 1.5 inside it, so folder blue shows around it.
+     Drawn from the PNG at 0.4 viewport units per xxhdpi pixel. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
@@ -9,15 +13,15 @@
     <!-- Paper and tab -->
     <path
         android:fillColor="#FFDFDFDF"
-        android:pathData="M30.83,30.25 h16.11 a1.13,1.13 0 0 1 1.13,1.13 v0.85 h28.54 a1.13,1.13 0 0 1 1.13,1.13 v8.48 a1.13,1.13 0 0 1 -1.13,1.13 h-46.91 a1.13,1.13 0 0 1 -1.13,-1.13 v-10.46 a1.13,1.13 0 0 1 1.13,-1.13 z" />
+        android:pathData="M33.9,27.4 a1.4,1.4 0 0 1 1.4,-1.4 h24.4 l1.8,2 h50 v8 h-77.6 z" />
     <!-- Folder -->
     <path
         android:fillColor="#FF3A73D3"
-        android:pathData="M30.26,34.77 h47.48 a2.26,2.26 0 0 1 2.26,2.26 v38.44 a2.26,2.26 0 0 1 -2.26,2.26 h-47.48 a2.26,2.26 0 0 1 -2.26,-2.26 v-38.44 a2.26,2.26 0 0 1 2.26,-2.26 z" />
+        android:pathData="M31.5,31.9 a2.3,2.3 0 0 1 2.3,-2.3 h74.2 v78.4 h-76.5 z" />
     <!-- Ring -->
     <path
         android:strokeColor="#FFFFFFFF"
-        android:strokeWidth="3.11"
+        android:strokeWidth="4.4"
         android:fillColor="#00000000"
-        android:pathData="M54,41.98 a12.43,12.43 0 1 1 0,24.86 a12.43,12.43 0 1 1 0,-24.86 z" />
+        android:pathData="M67.5,41.2 a17.8,17.8 0 1 1 0,35.6 a17.8,17.8 0 1 1 0,-35.6 z" />
 </vector>

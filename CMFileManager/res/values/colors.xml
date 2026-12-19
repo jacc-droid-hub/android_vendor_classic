@@ -59,6 +59,6 @@
     <!-- Execution console -->
     <color name="console_bg">#99000000</color>
     <color name="console_fg">#99FFFFFF</color>
-    <!-- Adaptive launcher icon background -->
-    <color name="ic_launcher_background">#FFF1F3F4</color>
+    <!-- Adaptive launcher icon background, around the folder -->
+    <color name="ic_launcher_background">#FF2A5297</color>
 </resources>

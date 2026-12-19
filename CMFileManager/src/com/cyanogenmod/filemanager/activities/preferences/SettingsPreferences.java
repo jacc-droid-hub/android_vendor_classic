@@ -17,6 +17,7 @@
 package com.cyanogenmod.filemanager.activities.preferences;
 
 import android.app.ActionBar;
+import android.app.AlertDialog;
 import android.app.Fragment;
 import android.content.BroadcastReceiver;
 import android.content.Context;
@@ -32,6 +33,7 @@ import android.widget.TextView;
 import com.cyanogenmod.filemanager.R;
 import com.cyanogenmod.filemanager.activities.ChangeLogActivity;
 import com.cyanogenmod.filemanager.preferences.FileManagerSettings;
+import com.cyanogenmod.filemanager.preferences.Preferences;
 import com.cyanogenmod.filemanager.ui.ThemeManager;
 import com.cyanogenmod.filemanager.ui.ThemeManager.Theme;
 import com.cyanogenmod.filemanager.util.AndroidHelper;
@@ -141,6 +143,60 @@ public class SettingsPreferences extends PreferenceActivity {
             aboutHeader.summary = getString(R.string.pref_about_summary, ""); //$NON-NLS-1$
         }
         aboutHeader.intent = new Intent(getApplicationContext(), ChangeLogActivity.class);
+
+        // Theme: show the current choice
+        for (Header header : target) {
+            if (header.id == R.id.pref_theme_header) {
+                header.summary = getResources().getStringArray(
+                        R.array.pref_theme_entries)[getThemeIndex()];
+            }
+        }
+    }
+
+    /** Position of the theme setting in pref_theme_values (System default if unknown). */
+    private int getThemeIndex() {
+        String value = Preferences.getSharedPreferences().getString(
+                FileManagerSettings.SETTINGS_THEME.getId(),
+                (String) FileManagerSettings.SETTINGS_THEME.getDefaultValue());
+        String[] values = getResources().getStringArray(R.array.pref_theme_values);
+        for (int i = 0; i < values.length; i++) {
+            if (values[i].equals(value)) {
+                return i;
+            }
+        }
+        return 0;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public void onHeaderClick(Header header, int position) {
+        if (header.id != R.id.pref_theme_header) {
+            super.onHeaderClick(header, position);
+            return;
+        }
+        // The theme list opens right from the settings page
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle(R.string.pref_theme)
+                .setSingleChoiceItems(R.array.pref_theme_entries, getThemeIndex(), (d, which) -> {
+                    String value = getResources().getStringArray(
+                            R.array.pref_theme_values)[which];
+                    try {
+                        Preferences.savePreference(
+                                FileManagerSettings.SETTINGS_THEME, value, true);
+                    } catch (Throwable ex) {
+                        Log.w(TAG, "can't save theme preference", ex); //$NON-NLS-1$
+                    }
+                    // Applies it and tells the open activities (INTENT_THEME_CHANGED)
+                    ThemeManager.setCurrentTheme(getApplicationContext(), value);
+                    d.dismiss();
+                    invalidateHeaders();
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .create();
+        dialog.show();
+        ThemeManager.getCurrentTheme(this).setDialogStyle(this, dialog);
     }
 
     /**
