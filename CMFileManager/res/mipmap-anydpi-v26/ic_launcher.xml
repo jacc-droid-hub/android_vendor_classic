@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Adaptive launcher icon: the folder of drawable-*/ic_launcher.png, offset like the stock
-     Files icon, on a darker blue. Nothing light at the edge, for light and dark launchers. -->
+<!-- Adaptive launcher icon: the 4.3 icon (drawable-xhdpi/ic_launcher.png) laid out like the stock
+     Files icon, on a teal that goes with it. mipmap-*/ic_launcher_foreground.png were rendered
+     from it: the folder body below the ring repeated downwards so it runs off the bottom, the
+     icon scaled to 1.4 times the size that fits the shape whole, and moved right by 9% and down
+     by 4% of the layer, so it also runs off the right with the ring whole. -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
     <background android:drawable="@color/ic_launcher_background" />
-    <foreground android:drawable="@drawable/ic_launcher_foreground" />
+    <foreground android:drawable="@mipmap/ic_launcher_foreground" />
 </adaptive-icon>
