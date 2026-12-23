@@ -25,6 +25,9 @@
       android:fragment="com.cyanogenmod.filemanager.activities.preferences.StoragePreferenceFragment"
       android:title="@string/pref_storage" />
     <header
+      android:fragment="com.cyanogenmod.filemanager.activities.preferences.FtpServerPreferenceFragment"
+      android:title="@string/pref_ftp_server" />
+    <header
       android:fragment="com.cyanogenmod.filemanager.activities.preferences.EditorPreferenceFragment"
       android:title="@string/pref_editor" />
     <!-- Theme: a list right here (SettingsPreferences.onHeaderClick), not a page of its own -->

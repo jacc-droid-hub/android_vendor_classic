@@ -22,9 +22,15 @@
         <item name="android:windowBackground">@color/default_background</item>
         <item name="android:actionBarStyle">@style/FileManager.Widget.ActionBar.White</item>
         <item name="android:progressBarStyle">@style/FileManager.Widget.ProgressBar.HoloBlue</item>
+        <!-- No Android 8+ focus highlight: it tinted the whole list blue while the drawer
+             layout held focus. Lists and buttons still show focus with their own selectors. -->
+        <item name="android:defaultFocusHighlightEnabled">false</item>
     </style>
     <style name="FileManager.Theme.Holo" parent="@android:style/Theme.Holo">
         <item name="android:progressBarStyle">@style/FileManager.Widget.ProgressBar.HoloBlue</item>
+        <!-- No Android 8+ focus highlight: it tinted the whole list blue while the drawer
+             layout held focus. Lists and buttons still show focus with their own selectors. -->
+        <item name="android:defaultFocusHighlightEnabled">false</item>
     </style>
 
     <!-- Spinners in Holo blue, like the Holo progress bars -->

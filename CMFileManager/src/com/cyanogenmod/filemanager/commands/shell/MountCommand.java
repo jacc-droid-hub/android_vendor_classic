@@ -53,6 +53,7 @@ public class MountCommand extends SyncResultProgram implements MountExecutable {
     public void parse(String in, String err) throws ParseException {
         //Release the return object
         this.mRet = Boolean.TRUE;
+        com.cyanogenmod.filemanager.util.MountPointHelper.invalidate();
     }
 
     /**

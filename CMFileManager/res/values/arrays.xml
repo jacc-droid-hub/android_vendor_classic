@@ -105,5 +105,6 @@
         <item>@string/compression_mode_gzip</item>
         <item>@string/compression_mode_bzip</item>
         <item>@string/compression_mode_zip</item>
+        <item>@string/compression_mode_zip_password</item>
     </string-array>
 </resources>

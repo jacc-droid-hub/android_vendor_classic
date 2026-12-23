@@ -105,7 +105,14 @@ public final class SmbConnections {
 
     /** Connects and logs in to a share, for a saved share or to test new settings */
     public static DiskShare open(RemoteShare share) throws IOException {
-        Connection conn = CLIENT.connect(share.host, share.port);
+        Connection conn;
+        try {
+            conn = CLIENT.connect(share.host, share.port);
+        } catch (IOException | RuntimeException e) {
+            RemoteIOException known = RemoteIOException.from(e);
+            if (known != null) throw known;
+            throw e;
+        }
         try {
             AuthenticationContext auth = share.isGuest()
                     ? AuthenticationContext.guest()
@@ -138,18 +145,12 @@ public final class SmbConnections {
 
     /** An SMB error as an IOException with a plain message */
     public static IOException toIOException(SMBApiException e) {
-        NtStatus st = e.getStatus();
-        String msg;
-        if (st == NtStatus.STATUS_LOGON_FAILURE) {
-            msg = "Wrong user name or password"; //$NON-NLS-1$
-        } else if (st == NtStatus.STATUS_BAD_NETWORK_NAME) {
-            msg = "No such share on the server"; //$NON-NLS-1$
-        } else if (st == NtStatus.STATUS_ACCESS_DENIED) {
-            msg = "Access denied"; //$NON-NLS-1$
-        } else {
-            msg = String.valueOf(st);
+        RemoteIOException known = RemoteIOException.from(e);
+        if (known != null) {
+            Log.w(TAG, known.getMessage(), e);
+            return known;
         }
-        Log.w(TAG, msg, e);
-        return new IOException(msg, e);
+        Log.w(TAG, String.valueOf(e.getStatus()), e);
+        return new IOException(String.valueOf(e.getStatus()), e);
     }
 }

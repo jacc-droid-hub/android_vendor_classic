@@ -191,6 +191,16 @@ public final class CompressActionPolicy extends ActionsPolicy {
             final OnSelectionListener onSelectionListener,
             final OnRequestRefreshListener onRequestRefreshListener) {
 
+        // The app does it itself where it can get at the files
+        if (ArchiveActionPolicy.canCreate(fsos)) {
+            String dir = mode.mArchive ? onSelectionListener.onRequestCurrentDir()
+                    : fsos.get(0).getParent();
+            if (new File(dir).canWrite()) {
+                ArchiveActionPolicy.create(ctx, mode, fsos, dir, onRequestRefreshListener);
+                return;
+            }
+        }
+
         // The callable interface
         final BackgroundCallable callable = new BackgroundCallable() {
             // The current items
@@ -499,6 +509,12 @@ public final class CompressActionPolicy extends ActionsPolicy {
             final Context ctx, final FileSystemObject fso,
             final OnRequestRefreshListener onRequestRefreshListener) {
 
+        // The app does it itself where it can get at the files
+        if (ArchiveActionPolicy.canExtract(fso)) {
+            ArchiveActionPolicy.extract(ctx, fso, onRequestRefreshListener);
+            return;
+        }
+
         // The callable interface
         final BackgroundCallable callable = new BackgroundCallable() {
             // The current items
@@ -778,6 +794,13 @@ public final class CompressActionPolicy extends ActionsPolicy {
         }
     }
 
+    /** Whether a mode can be used: by the app itself, or with the shell's tools */
+    private static boolean isAvailable(CompressionMode mode, boolean here) {
+        if (here) return true;
+        return mode != CompressionMode.A_ZIP_AES && (mode.mCommandId == null
+                || FileManagerApplication.hasOptionalCommand(mode.mCommandId));
+    }
+
     /**
      * Method that returns the supported compression modes
      *
@@ -788,6 +811,7 @@ public final class CompressActionPolicy extends ActionsPolicy {
     private static String[] getSupportedCompressionModesLabels(
                                 Context ctx, List<FileSystemObject> fsos) {
         String[] labels = ctx.getResources().getStringArray(R.array.compression_modes_labels);
+        final boolean here = ArchiveActionPolicy.canCreate(fsos);
         // If more than a file are requested, compression is not available
         // The same applies if the unique item is a folder
         if (fsos.size() > 1 || (fsos.size() == 1 && FileHelper.isDirectory(fsos.get(0)))) {
@@ -796,8 +820,7 @@ public final class CompressActionPolicy extends ActionsPolicy {
             int cc = values.length;
             for (int i = 0; i < cc; i++) {
                 if (values[i].mArchive) {
-                    if (values[i].mCommandId == null ||
-                        FileManagerApplication.hasOptionalCommand(values[i].mCommandId)) {
+                    if (isAvailable(values[i], here)) {
                         validLabels.add(labels[i]);
                     }
                 }
@@ -809,8 +832,7 @@ public final class CompressActionPolicy extends ActionsPolicy {
             CompressionMode[] values = CompressionMode.values();
             int cc = values.length;
             for (int i = 0; i < cc; i++) {
-                if (values[i].mCommandId == null ||
-                    FileManagerApplication.hasOptionalCommand(values[i].mCommandId)) {
+                if (isAvailable(values[i], here)) {
                     validLabels.add(labels[i]);
                 }
             }

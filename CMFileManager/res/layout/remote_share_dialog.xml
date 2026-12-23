@@ -14,6 +14,15 @@
     android:orientation="vertical">
 
     <TextView
+      android:id="@+id/remote_share_type_label"
+      style="@style/remote_share_label"
+      android:text="@string/remote_share_type" />
+    <Spinner
+      android:id="@+id/remote_share_type"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content" />
+
+    <TextView
       android:id="@+id/remote_share_server_label"
       style="@style/remote_share_label"
       android:text="@string/remote_share_server" />

@@ -72,6 +72,11 @@ All Apache 2.0; each directory keeps its own NOTICE/licence files.
   Left out: CM 13's Material styles and the modal loading dialog (4.4's inline spinner kept).
 - Newer file types on top of CM 13.0's table: webp, heic/heif, avif, jxl; camera RAW (dng, arw, cr2/cr3, nef, raf, orf, rw2); dsf/dff, wv, mpc; mobi, azw3, fb2, cbz, cbr; subtitles (srt, vtt, ass/ssa, sub); md, yaml, toml, ini, sql and more source code; split APKs (apks, xapk, apkm), aab, obb; zst, lz4, br; gpx, kml/kmz, torrent, woff/woff2, sqlite, ovpn, pem, kdbx, odg. `ts` stays MPEG transport stream video.
 
+- Network shares (Remote storage in the drawer): Windows shares (SMB 2/3), FTP, FTPS, SFTP and WebDAV over HTTP or HTTPS, to browse, copy, edit and open files in other apps. Each kind is a `RemoteBackend` in `console/remote`. A server whose certificate no authority vouches for can be trusted by its fingerprint, which is then the only one accepted.
+- FTP server (Settings > FTP server): shares a folder with one login, on local networks only (never over mobile data), passive mode only, not encrypted.
+- Archives are read and made by the app itself where it can reach the files: zip, jar, apk, 7z, tar with gzip/bzip2/xz/lzma/Z, and single compressed files. It can look inside them (apk too), open or extract single files, and use passwords: AES and old-style zips, 7z, and making AES-256 zips. The shell commands are kept for root's folders and rar.
+- File properties show the SELinux context.
+
 **Live wallpapers:**
 - RenderScript graphics: Android 10's compiler rejects `#pragma stateStore/stateVertex(parent)`, so scripts ran with the default no-blend state (black squares around particles). Galaxy4, NoiseField and PhaseBeam now pass their `ProgramStore`/`ProgramRaster` to the script and bind them in `root()`.
 - Phase Beam's colour settings: updated for the new `IWallpaperService.attach` and `IWallpaperConnection` methods, and given a dark theme parent (the labels were dark on dark).

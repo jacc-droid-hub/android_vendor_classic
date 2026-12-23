@@ -278,6 +278,7 @@
     <string name="fso_properties_dialog_last_modified_date">Modified:</string>
     <!-- Fso Properties Dialog - Last Changed Time -->
     <string name="fso_properties_dialog_last_changed_date">Changed:</string>
+    <string name="fso_properties_dialog_selinux">SELinux:</string>
     <!-- Fso Properties Dialog - Owner Label -->
     <string name="fso_properties_dialog_owner">Owner:</string>
     <!-- Fso Properties Dialog - Group Label -->
@@ -477,6 +478,7 @@
     <string name="actions_menu_compress">Compress</string>
     <!-- Actions Dialog - Menu - Extract -->
     <string name="actions_menu_extract">Extract</string>
+    <string name="actions_menu_browse_archive">Look inside</string>
     <!-- Actions Dialog - Menu - Delete -->
     <string name="actions_menu_delete">Delete</string>
     <!-- Actions Dialog - Menu - Rename -->
@@ -595,6 +597,7 @@
     <string name="compression_mode_gzip" translatable="false">Gzip (gz)</string>
     <string name="compression_mode_bzip" translatable="false">Bzip (bz2)</string>
     <string name="compression_mode_zip" translatable="false">Zip (zip)</string>
+    <string name="compression_mode_zip_password">Zip with a password (zip)</string>
 
     <!-- Shortcut. Failed to handle the shortcut -->
     <string name="shortcut_failed_msg">Failed to handle the shortcut.</string>
@@ -865,11 +868,18 @@
     <!-- Progress dialog: bytes done of the total -->
     <string name="progress_bytes_of"><xliff:g id="done">%1$s</xliff:g> of <xliff:g id="total">%2$s</xliff:g></string>
 
-    <!-- Network shares (SMB) -->
+    <!-- Network shares -->
     <string name="remote_share_add">Add network share</string>
     <string name="remote_share_edit">Edit network share</string>
     <string name="remote_share_remove">Remove network share</string>
     <string name="remote_share_remove_msg">Remove <xliff:g id="name">%1$s</xliff:g> from the list? Nothing on the server is deleted.</string>
+    <string name="remote_share_type">Type</string>
+    <string name="remote_share_type_smb">Windows share (SMB)</string>
+    <string name="remote_share_type_ftp">FTP</string>
+    <string name="remote_share_type_ftps">FTP, encrypted (FTPS)</string>
+    <string name="remote_share_type_sftp">SFTP (over SSH)</string>
+    <string name="remote_share_type_http">WebDAV</string>
+    <string name="remote_share_type_https">WebDAV, encrypted (HTTPS)</string>
     <string name="remote_share_server">Server</string>
     <string name="remote_share_server_hint">Name or IP address, e.g. 192.168.1.10</string>
     <string name="remote_share_share">Share</string>
@@ -879,6 +889,12 @@
     <string name="remote_share_password">Password</string>
     <string name="remote_share_domain">Domain</string>
     <string name="remote_share_path">Folder in the share</string>
+    <string name="remote_share_folder">Folder</string>
+    <string name="remote_share_folder_hint_ftp">Optional; start with / for the top of the server</string>
+    <string name="remote_share_folder_hint_dav">Optional, e.g. remote.php/dav/files/me</string>
+    <string name="remote_share_user_hint_sftp">Needed for SFTP</string>
+    <string name="remote_share_user_hint_dav">Leave empty if the server has no login</string>
+    <string name="remote_share_name_hint_server">The server\'s name</string>
     <string name="remote_share_optional">Optional</string>
     <string name="remote_share_name">Name in the list</string>
     <string name="remote_share_name_hint">The share\'s name</string>
@@ -886,6 +902,58 @@
     <string name="remote_share_connecting">Connecting\u2026</string>
     <string name="remote_share_failed">Couldn\'t connect: <xliff:g id="error">%1$s</xliff:g>. Tap Save again to keep it anyway.</string>
     <string name="remote_share_missing">Enter the server and the share.</string>
+    <string name="remote_share_missing_server">Enter the server.</string>
+    <string name="remote_share_missing_user">Enter the user name.</string>
+    <string name="remote_share_host_key">This is the first connection to this server. If it\'s yours, tap Save again to trust its key.\n\n<xliff:g id="fingerprint">%1$s</xliff:g></string>
+    <string name="remote_share_host_key_changed">The server\'s key has changed. That\'s normal after the server was reinstalled; otherwise another machine may be posing as it. Tap Save again only if you expected this.\n\n<xliff:g id="fingerprint">%1$s</xliff:g></string>
+    <string name="remote_share_untrusted">No known authority vouches for this server\'s certificate. That\'s normal for a home server. If it\'s yours, tap Save again to trust it.\n\nSHA-256: <xliff:g id="fingerprint">%1$s</xliff:g></string>
+    <string name="remote_error_not_answering">The server isn\'t answering. Check the network connection.</string>
+    <string name="remote_error_unreachable">Can\'t reach the server.</string>
+    <string name="remote_error_login">Wrong user name or password.</string>
+    <string name="remote_error_no_share">The server has no share by that name.</string>
+    <string name="remote_error_denied">The server denied access.</string>
+    <string name="remote_error_refused">The server refused the request.</string>
+    <string name="remote_error_no_folder">The folder isn\'t on the server.</string>
+    <string name="remote_error_exists">Something with that name is already on the server.</string>
+    <string name="remote_error_full">The server is out of space.</string>
+    <string name="remote_error_ssh_algorithms">The server only allows newer encryption that this phone doesn\'t have (Ed25519, X25519 or ChaCha20).</string>
+    <string name="remote_error_host_key">The server\'s key isn\'t trusted or has changed. Edit the network share to check it.</string>
+    <string name="remote_error_certificate">The server\'s certificate isn\'t trusted or has changed. Edit the network share to check it.</string>
+
+    <!-- Archives -->
+    <string name="archive_opening">Opening\u2026</string>
+    <string name="archive_extract_all">Extract all</string>
+    <string name="archive_extract_one">Extract <xliff:g id="name">%1$s</xliff:g> next to the archive?</string>
+    <string name="archive_close">Close</string>
+    <string name="archive_cant_write_here">Files can\'t be saved in the folder the archive is in.</string>
+    <string name="archive_failed">It didn\'t work: <xliff:g id="error">%1$s</xliff:g></string>
+    <string name="archive_password_needed"><xliff:g id="name">%1$s</xliff:g> is protected with a password.</string>
+    <string name="archive_password_wrong">That password is wrong for <xliff:g id="name">%1$s</xliff:g>.</string>
+    <string name="archive_password_new">Without the password the files can\'t be opened again. Their names can still be seen.</string>
+    <string name="archive_password_again">Password again</string>
+    <string name="archive_password_differ">The passwords aren\'t the same.</string>
+
+    <!-- FTP server -->
+    <string name="pref_ftp_server">FTP server</string>
+    <string name="ftp_server_enable">Share files over FTP</string>
+    <string name="ftp_server_enable_summary">Lets a computer on the same network open this phone\'s files. The connection isn\'t encrypted, so only use it on a network you trust.</string>
+    <string name="ftp_server_address">Address</string>
+    <string name="ftp_server_address_off">Turned off</string>
+    <string name="ftp_server_no_network">Not connected to Wi\u2011Fi or a local network</string>
+    <string name="ftp_server_copied">Address copied</string>
+    <string name="ftp_server_user">User name</string>
+    <string name="ftp_server_password">Password</string>
+    <string name="ftp_server_port">Port</string>
+    <string name="ftp_server_port_bad">The port must be between 1024 and 65535.</string>
+    <string name="ftp_server_folder">Folder to share</string>
+    <string name="ftp_server_folder_bad">There\'s no folder there that can be read.</string>
+    <string name="ftp_server_read_only">Read only</string>
+    <string name="ftp_server_read_only_summary">Others can\'t add, change or delete files</string>
+    <string name="ftp_server_settings">Settings</string>
+    <string name="ftp_server_settings_locked">Turn sharing off to change these</string>
+    <string name="ftp_server_notification">Sharing files over FTP</string>
+    <string name="ftp_server_stop">Stop</string>
+    <string name="ftp_server_failed">Couldn\'t start the FTP server: <xliff:g id="error">%1$s</xliff:g></string>
     <string name="remote_share_empty">No network shares yet. Use Add network share in the actions menu.</string>
 
 </resources>

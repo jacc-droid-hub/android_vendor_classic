@@ -127,6 +127,10 @@
       android:showAsAction="ifRoom"
       android:title="@string/actions_menu_compress"/>
     <item
+      android:id="@+id/mnu_actions_browse_archive"
+      android:showAsAction="ifRoom"
+      android:title="@string/actions_menu_browse_archive"/>
+    <item
       android:id="@+id/mnu_actions_extract"
       android:showAsAction="ifRoom"
       android:title="@string/actions_menu_extract"/>

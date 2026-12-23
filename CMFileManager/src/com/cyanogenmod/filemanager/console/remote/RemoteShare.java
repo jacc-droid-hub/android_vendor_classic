@@ -21,6 +21,14 @@ public class RemoteShare {
     /** Default SMB port */
     public static final int DEFAULT_SMB_PORT = 445;
 
+    /** How to talk to the server; saved by these names */
+    public static final String TYPE_SMB = "smb"; //$NON-NLS-1$
+    public static final String TYPE_FTP = "ftp"; //$NON-NLS-1$
+    public static final String TYPE_FTPS = "ftps"; //$NON-NLS-1$
+    public static final String TYPE_SFTP = "sftp"; //$NON-NLS-1$
+    public static final String TYPE_HTTP = "http"; //$NON-NLS-1$
+    public static final String TYPE_HTTPS = "https"; //$NON-NLS-1$
+
     private static final String PREFS = "remote_shares"; //$NON-NLS-1$
     private static final String KEY_SHARES = "shares"; //$NON-NLS-1$
 
@@ -29,11 +37,15 @@ public class RemoteShare {
     public String id;
     /** The folder name shown for it (unique) */
     public String name;
+    public String type = TYPE_SMB;
     public String host;
     public int port = DEFAULT_SMB_PORT;
-    /** The share on the server, e.g. "media" for \\host\media */
+    /** SMB only: the share on the server, e.g. "media" for \\host\media */
     public String share;
-    /** A folder inside the share to start in, or empty */
+    /**
+     * The folder to start in, or empty: inside the share (SMB), under the login folder or
+     * from the top with a leading slash (FTP, SFTP), or on the web server (WebDAV)
+     */
     public String path = ""; //$NON-NLS-1$
     public String domain = ""; //$NON-NLS-1$
     /** Empty for a guest login */
@@ -44,20 +56,42 @@ public class RemoteShare {
         return TextUtils.isEmpty(user);
     }
 
-    /** \\host\share\path, for display */
-    public String getUncPath() {
-        StringBuilder sb = new StringBuilder("\\\\").append(host); //$NON-NLS-1$
-        if (port != DEFAULT_SMB_PORT) sb.append(':').append(port);
-        sb.append('\\').append(share);
-        if (!TextUtils.isEmpty(path)) sb.append('\\').append(path.replace('/', '\\'));
-        return sb.toString();
+    /**
+     * The SHA-256 of a certificate the user chose to trust though no authority vouches for
+     * it, as home servers' usually aren't, or of an SFTP server's key; or empty
+     */
+    public String certificate = ""; //$NON-NLS-1$
+
+    public boolean isFtp() {
+        return TYPE_FTP.equals(type) || TYPE_FTPS.equals(type);
+    }
+
+    public boolean isSftp() {
+        return TYPE_SFTP.equals(type);
+    }
+
+    public boolean isWebDav() {
+        return TYPE_HTTP.equals(type) || TYPE_HTTPS.equals(type);
+    }
+
+    public boolean isSmb() {
+        return !isFtp() && !isSftp() && !isWebDav();
+    }
+
+    public static int defaultPort(String type) {
+        if (TYPE_FTP.equals(type) || TYPE_FTPS.equals(type)) return 21;
+        if (TYPE_SFTP.equals(type)) return 22;
+        if (TYPE_HTTP.equals(type)) return 80;
+        if (TYPE_HTTPS.equals(type)) return 443;
+        return DEFAULT_SMB_PORT;
     }
 
     private JSONObject toJson() throws JSONException {
         JSONObject o = new JSONObject();
         o.put("id", id).put("name", name).put("host", host).put("port", port) //$NON-NLS-1$
                 .put("share", share).put("path", path).put("domain", domain) //$NON-NLS-1$
-                .put("user", user).put("password", password); //$NON-NLS-1$
+                .put("user", user).put("password", password) //$NON-NLS-1$
+                .put("type", type).put("certificate", certificate); //$NON-NLS-1$
         return o;
     }
 
@@ -66,12 +100,14 @@ public class RemoteShare {
         s.id = o.optString("id", UUID.randomUUID().toString()); //$NON-NLS-1$
         s.name = o.optString("name"); //$NON-NLS-1$
         s.host = o.optString("host"); //$NON-NLS-1$
-        s.port = o.optInt("port", DEFAULT_SMB_PORT); //$NON-NLS-1$
+        s.type = o.optString("type", TYPE_SMB); //$NON-NLS-1$
+        s.port = o.optInt("port", defaultPort(s.type)); //$NON-NLS-1$
         s.share = o.optString("share"); //$NON-NLS-1$
         s.path = o.optString("path"); //$NON-NLS-1$
         s.domain = o.optString("domain"); //$NON-NLS-1$
         s.user = o.optString("user"); //$NON-NLS-1$
         s.password = o.optString("password"); //$NON-NLS-1$
+        s.certificate = o.optString("certificate"); //$NON-NLS-1$
         return s;
     }
 

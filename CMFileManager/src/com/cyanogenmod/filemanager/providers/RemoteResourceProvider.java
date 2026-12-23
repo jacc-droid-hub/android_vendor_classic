@@ -19,7 +19,7 @@ import android.webkit.MimeTypeMap;
 
 import com.cyanogenmod.filemanager.console.remote.RemoteConsole;
 import com.cyanogenmod.filemanager.console.remote.RemoteFile;
-import com.hierynomus.smbj.share.File;
+import com.cyanogenmod.filemanager.console.remote.RemoteBackend;
 
 import java.io.FileNotFoundException;
 import java.io.IOException;
@@ -146,7 +146,7 @@ public final class RemoteResourceProvider extends ContentProvider {
             throw new FileNotFoundException("read only"); //$NON-NLS-1$
         }
         RemoteFile f = resolve(uri);
-        final File file;
+        final RemoteBackend.Reader file;
         final long size;
         try {
             if (!f.isFile()) throw new FileNotFoundException(String.valueOf(uri));
@@ -174,7 +174,7 @@ public final class RemoteResourceProvider extends ContentProvider {
                             if (n <= 0) break;
                             done += n;
                         }
-                    } catch (RuntimeException e) {
+                    } catch (IOException | RuntimeException e) {
                         Log.w(TAG, "Read failed", e); //$NON-NLS-1$
                         throw new ErrnoException("read", OsConstants.EIO); //$NON-NLS-1$
                     }

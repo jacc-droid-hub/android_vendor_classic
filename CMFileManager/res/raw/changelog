@@ -12,6 +12,13 @@ For Android 10 (LineageOS 17.1):
 * The 4.3 icons, redrawn to stay sharp on any screen
 * Settings pages slide in instead of fading through each other
 
+New:
+* Network shares: Windows (SMB), FTP, FTPS, SFTP and WebDAV
+* FTP server, to reach the phone's files from a computer
+* Archives open to look inside, .apk files too
+* Archives with passwords, to extract and to make
+* SELinux context in the properties
+
 From later versions (CM 12 to 14), in the 4.4 look:
 * Sort by size and by type
 * Folder picking for other apps

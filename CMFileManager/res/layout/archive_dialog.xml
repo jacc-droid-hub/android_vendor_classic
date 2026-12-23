@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:orientation="vertical">
+
+  <TextView
+    android:id="@+id/archive_path"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:padding="@dimen/extra_margin"
+    android:ellipsize="start"
+    android:singleLine="true"
+    android:textAppearance="@style/secondary_text_appearance" />
+
+  <include layout="@layout/horizontal_divider" />
+
+  <ListView
+    android:id="@+id/archive_list"
+    android:layout_width="match_parent"
+    android:layout_height="0dp"
+    android:layout_weight="1"
+    android:fastScrollEnabled="true" />
+</LinearLayout>

@@ -16,11 +16,13 @@
 
 package com.cyanogenmod.filemanager.ui.dialogs;
 
+import android.text.TextUtils;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.content.res.Resources;
+import android.os.SELinux;
 import android.os.AsyncTask;
 import android.util.Log;
 import android.util.SparseArray;
@@ -38,6 +40,7 @@ import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import com.cyanogenmod.filemanager.commands.shell.SelinuxContextCommand;
 import com.cyanogenmod.filemanager.FileManagerApplication;
 import com.cyanogenmod.filemanager.R;
 import com.cyanogenmod.filemanager.commands.AsyncResultListener;
@@ -318,6 +321,7 @@ public class FsoPropertiesDialog
                 FileHelper.formatFileTime(this.mContext, this.mFso.getLastModifiedTime()));
         tvLastChangedTime.setText(
                 FileHelper.formatFileTime(this.mContext, this.mFso.getLastChangedTime()));
+        loadSelinuxContext(contentView);
 
         //- Permissions
         String loadingMsg = this.mContext.getString(R.string.loading_message);
@@ -438,6 +442,36 @@ public class FsoPropertiesDialog
             }
         };
         aidsTask.execute();
+    }
+
+    /** Fills in the SELinux context, which may take a shell command; not for virtual files */
+    private void loadSelinuxContext(final View contentView) {
+        if (this.mFso.isSecure() || this.mFso.isRemote()) return;
+        final String path = this.mFso.getFullPath();
+        new AsyncTask<Void, Void, String>() {
+            @Override
+            protected String doInBackground(Void... params) {
+                String context = SELinux.getFileContext(path);
+                if (context != null) return context;
+                try {
+                    // The app may not look at it itself; the console may, with root
+                    SelinuxContextCommand cmd = new SelinuxContextCommand(path);
+                    FileManagerApplication.getBackgroundConsole().execute(cmd, mContext);
+                    return cmd.getResult();
+                } catch (Exception e) {
+                    return null;
+                }
+            }
+
+            @Override
+            protected void onPostExecute(String context) {
+                if (TextUtils.isEmpty(context)) return;
+                ((TextView) contentView.findViewById(R.id.fso_properties_selinux))
+                        .setText(context);
+                contentView.findViewById(R.id.fso_properties_selinux_row)
+                        .setVisibility(View.VISIBLE);
+            }
+        }.execute();
     }
 
     /**
@@ -1218,6 +1252,10 @@ public class FsoPropertiesDialog
         v = this.mContentView.findViewById(R.id.fso_properties_last_changed_label);
         theme.setTextColor(this.mContext, (TextView)v, "text_color"); //$NON-NLS-1$
         v = this.mContentView.findViewById(R.id.fso_properties_last_changed);
+        theme.setTextColor(this.mContext, (TextView)v, "text_color"); //$NON-NLS-1$
+        v = this.mContentView.findViewById(R.id.fso_properties_selinux_label);
+        theme.setTextColor(this.mContext, (TextView)v, "text_color"); //$NON-NLS-1$
+        v = this.mContentView.findViewById(R.id.fso_properties_selinux);
         theme.setTextColor(this.mContext, (TextView)v, "text_color"); //$NON-NLS-1$
         v = this.mContentView.findViewById(R.id.fso_include_in_media_scan_label);
         theme.setTextColor(this.mContext, (TextView)v, "text_color"); //$NON-NLS-1$

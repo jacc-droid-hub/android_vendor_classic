@@ -208,7 +208,8 @@ public final class FileManagerApplication extends Application {
         // file manager
         File externalStorage = Environment.getExternalStorageDirectory();
         MimeTypeIndexService.indexFileRoot(this, externalStorage.getAbsolutePath());
-        MimeTypeIndexService.indexFileRoot(this, Environment.getRootDirectory().getAbsolutePath());
+        // Not /system: on Android 10 much of it is off limits to apps, and every entry
+        // looked at there logs an SELinux denial
         StorageVolume[] storageVolumes = StorageHelper.getStorageVolumes(this, true);
         for (StorageVolume storageVolume : storageVolumes) {
             MimeTypeIndexService.indexFileRoot(this, storageVolume.getPath());

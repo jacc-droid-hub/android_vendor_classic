@@ -20,6 +20,9 @@ import android.app.IntentService;
 import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
+import android.system.ErrnoException;
+import android.system.Os;
+import android.system.OsConstants;
 import android.text.TextUtils;
 import android.util.Log;
 import com.cyanogenmod.filemanager.providers.MimeTypeIndexProvider;
@@ -104,17 +107,29 @@ public class MimeTypeIndexService extends IntentService {
         getContentResolver().bulkInsert(MimeTypeIndexProvider.getContentUri(), valuesList);
     }
 
+    /**
+     * The entry's own type, without following links (a link to a folder elsewhere would be
+     * counted twice, or loop). -1 when it can't be read.
+     */
+    private static int ownType(File file) {
+        try {
+            return Os.lstat(file.getPath()).st_mode & OsConstants.S_IFMT;
+        } catch (ErrnoException e) {
+            return -1;
+        }
+    }
+
     private class FileOnlyFileFilter implements FileFilter {
         @Override
         public boolean accept(File file) {
-            return file != null && !file.isDirectory() && file.isFile();
+            return file != null && ownType(file) == OsConstants.S_IFREG;
         }
     }
 
     private class DirectoryOnlyFileFilter implements FileFilter {
         @Override
         public boolean accept(File file) {
-            return file != null && file.isDirectory();
+            return file != null && ownType(file) == OsConstants.S_IFDIR;
         }
     }
 

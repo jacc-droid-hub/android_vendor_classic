@@ -25,6 +25,10 @@
 
   <!-- Network shares -->
   <uses-permission android:name="android.permission.INTERNET" />
+  <uses-permission android:name="android.permission.WAKE_LOCK" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+  <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+  <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
   <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"/>
   <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
   <uses-permission android:name="android.permission.WRITE_MEDIA_STORAGE" />
@@ -44,6 +48,9 @@
     android:largeHeap="true"
     android:theme="@style/FileManager.Theme.Launch"
     android:supportsRtl="true">
+    <!-- Fill tall (18:9, 21:9) screens instead of letterboxing to 16:9 -->
+    <meta-data android:name="android.max_aspect" android:value="2.5" />
+
 
     <meta-data
       android:name="android.app.default_searchable"
@@ -89,6 +96,10 @@
         <action android:name="com.cyanogenmod.filemanager.ACTION_START_INDEX"/>
       </intent-filter>
     </service>
+
+    <service
+      android:name=".ftpserver.FtpServerService"
+      android:exported="false" />
 
     <activity
       android:name=".activities.NavigationActivity"

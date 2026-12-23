@@ -24,6 +24,7 @@ import com.cyanogenmod.filemanager.model.DiskUsage;
 import com.cyanogenmod.filemanager.model.FileSystemObject;
 import com.cyanogenmod.filemanager.model.MountPoint;
 
+import java.io.File;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
@@ -46,9 +47,19 @@ public final class MountPointHelper {
                                                     });
 
     private static final long MAX_CACHED_TIME = 60000L * 5;
+    // With shell commands the app can remount filesystems itself (it drops the cache when it
+    // does); keep this short so other changes (an SD card coming or going) show up soon
+    private static final long MAX_CACHED_TIME_SHELL = 10000L;
 
     private static List<MountPoint> sMountPoints;
     private static long sLastCachedTime;
+
+    /**
+     * Forget the cached mount points (after a remount, for example).
+     */
+    public synchronized static void invalidate() {
+        sMountPoints = null;
+    }
 
     /**
      * Constructor of <code>MountPointHelper</code>.
@@ -96,8 +107,9 @@ public final class MountPointHelper {
             // should be enough and operation runs smoothly.
             // Refresh mount points after some time (5 minutes should be enough)
             long now = System.currentTimeMillis();
-            if (sMountPoints == null || (now - sLastCachedTime) > MAX_CACHED_TIME ||
-                FileManagerApplication.hasShellCommands()) {
+            long maxAge = FileManagerApplication.hasShellCommands()
+                    ? MAX_CACHED_TIME_SHELL : MAX_CACHED_TIME;
+            if (sMountPoints == null || (now - sLastCachedTime) > maxAge) {
                 //Retrieve the mount points
                 List<MountPoint> mps =
                         CommandHelper.getMountPoints(null, console);
@@ -153,6 +165,14 @@ public final class MountPointHelper {
      * @return DiskUsage The disk usage information
      */
     public static DiskUsage getMountPointDiskUsage(Console console, MountPoint mp) {
+        // Ask the filesystem directly when the app can: no shell round trip, and df (which
+        // looks at every mount point) gets SELinux denials for the ones the app can't see
+        File dir = new File(mp.getMountPoint());
+        long total = mp.isVirtual() ? 0 : dir.getTotalSpace();
+        if (total > 0) {
+            long free = dir.getFreeSpace();
+            return new DiskUsage(mp.getMountPoint(), total, total - free, free);
+        }
         try {
             //Retrieve the mount points
             return CommandHelper.getDiskUsage(null, mp.getMountPoint(), console);

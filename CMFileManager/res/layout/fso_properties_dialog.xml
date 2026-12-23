@@ -339,6 +339,33 @@
           android:textAppearance="@style/secondary_text_appearance" />
       </TableRow>
 
+      <!-- SELinux context -->
+      <TableRow
+        android:id="@+id/fso_properties_selinux_row"
+        android:layout_marginStart="@dimen/extra_large_margin"
+        android:layout_marginEnd="@dimen/extra_large_margin"
+        android:visibility="gone" >
+
+        <TextView
+          android:id="@+id/fso_properties_selinux_label"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_margin="@dimen/default_margin"
+          android:gravity="start|center_vertical"
+          android:text="@string/fso_properties_dialog_selinux"
+          android:textAppearance="@style/primary_text_appearance" />
+
+        <TextView
+          android:id="@+id/fso_properties_selinux"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_margin="@dimen/default_margin"
+          android:paddingEnd="@dimen/double_margin"
+          android:gravity="start|center_vertical"
+          android:singleLine="false"
+          android:textAppearance="@style/secondary_text_appearance" />
+      </TableRow>
+
       <!-- .nomedia Toggle -->
       <TableRow
         android:id="@+id/fso_skip_media_scan_view"

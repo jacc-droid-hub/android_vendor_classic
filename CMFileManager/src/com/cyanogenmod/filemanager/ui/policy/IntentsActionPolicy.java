@@ -98,6 +98,11 @@ public final class IntentsActionPolicy extends ActionsPolicy {
     public static void openFileSystemObject(
             final Context ctx, final FileSystemObject fso, final boolean choose,
             OnCancelListener onCancelListener, OnDismissListener onDismissListener) {
+        // Archives open here, except from a shortcut, which waits for a dialog of its own
+        if (!choose && onDismissListener == null && ArchiveActionPolicy.opensHere(fso)) {
+            ArchiveActionPolicy.browse(ctx, fso, null);
+            return;
+        }
         try {
             // Create the intent to open the file
             Intent intent = new Intent();

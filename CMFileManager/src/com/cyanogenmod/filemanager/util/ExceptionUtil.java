@@ -38,6 +38,7 @@ import com.cyanogenmod.filemanager.console.ExecutionException;
 import com.cyanogenmod.filemanager.console.InsufficientPermissionsException;
 import com.cyanogenmod.filemanager.console.NoSuchFileOrDirectory;
 import com.cyanogenmod.filemanager.console.OperationTimeoutException;
+import com.cyanogenmod.filemanager.console.remote.RemoteIOException;
 import com.cyanogenmod.filemanager.console.ReadOnlyFilesystemException;
 import com.cyanogenmod.filemanager.console.RelaunchableException;
 import com.cyanogenmod.filemanager.preferences.AccessMode;
@@ -197,7 +198,11 @@ public final class ExceptionUtil {
 
         // If an ExecutionException has specified a resource string to use,
         // this is a special case and should be displayed as such.
-        if ((ex instanceof ExecutionException)
+        RemoteIOException remote = RemoteIOException.from(ex);
+        if (remote != null) {
+            msgResId = remote.getMessageResId();
+            toast = true;
+        } else if ((ex instanceof ExecutionException)
             && ((ExecutionException)ex).getDetailMessageResId() != 0) {
             msgResId = ((ExecutionException)ex).getDetailMessageResId();
         } else {

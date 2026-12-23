@@ -50,8 +50,8 @@ import java.util.Date;
 import java.util.List;
 
 /**
- * Network shares (SMB). The saved shares are folders under the remote storage mount
- * point; the commands in commands/remote run against them with smbj.
+ * Network shares. The saved shares are folders under the remote storage mount point; the
+ * commands in commands/remote run against them through a RemoteBackend.
  */
 public class RemoteConsole extends VirtualMountPointConsole {
 
@@ -122,7 +122,7 @@ public class RemoteConsole extends VirtualMountPointConsole {
     @Override
     public boolean unmount() {
         for (RemoteShare s : RemoteShare.getAll(getCtx())) {
-            SmbConnections.drop(s);
+            RemoteBackends.drop(s);
         }
         return true;
     }

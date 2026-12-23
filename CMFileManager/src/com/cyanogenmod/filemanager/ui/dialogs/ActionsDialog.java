@@ -39,7 +39,7 @@ import com.cyanogenmod.filemanager.adapters.TwoColumnsMenuListAdapter;
 import com.cyanogenmod.filemanager.console.VirtualMountPointConsole;
 import com.cyanogenmod.filemanager.console.remote.RemoteConsole;
 import com.cyanogenmod.filemanager.console.remote.RemoteShare;
-import com.cyanogenmod.filemanager.console.remote.SmbConnections;
+import com.cyanogenmod.filemanager.console.remote.RemoteBackends;
 import com.cyanogenmod.filemanager.listeners.OnRequestRefreshListener;
 import com.cyanogenmod.filemanager.listeners.OnSelectionListener;
 import com.cyanogenmod.filemanager.model.Bookmark;
@@ -53,6 +53,7 @@ import com.cyanogenmod.filemanager.preferences.Preferences;
 import com.cyanogenmod.filemanager.ui.ThemeManager;
 import com.cyanogenmod.filemanager.ui.ThemeManager.Theme;
 import com.cyanogenmod.filemanager.ui.policy.BookmarksActionPolicy;
+import com.cyanogenmod.filemanager.ui.policy.ArchiveActionPolicy;
 import com.cyanogenmod.filemanager.ui.policy.CompressActionPolicy;
 import com.cyanogenmod.filemanager.ui.policy.CopyMoveActionPolicy;
 import com.cyanogenmod.filemanager.ui.policy.CopyMoveActionPolicy.LinkedResource;
@@ -308,7 +309,7 @@ public class ActionsDialog implements OnItemClickListener, OnItemLongClickListen
                         @Override
                         public void onClick(DialogInterface d, int which) {
                             if (which != DialogInterface.BUTTON_POSITIVE) return;
-                            SmbConnections.drop(share);
+                            RemoteBackends.drop(share);
                             RemoteShare.remove(mContext, share);
                             if (mOnRequestRefreshListener != null) {
                                 mOnRequestRefreshListener.onRequestRefresh(null, false);
@@ -412,6 +413,11 @@ public class ActionsDialog implements OnItemClickListener, OnItemLongClickListen
                 }
                 break;
 
+            //- Look inside an archive
+            case R.id.mnu_actions_browse_archive:
+                ArchiveActionPolicy.browse(this.mContext, this.mFso,
+                        this.mOnRequestRefreshListener);
+                break;
             //- Uncompress
             case R.id.mnu_actions_extract:
                 CompressActionPolicy.uncompress(
@@ -776,6 +782,10 @@ public class ActionsDialog implements OnItemClickListener, OnItemLongClickListen
             }
         }
 
+        if (!this.mGlobal && !ArchiveActionPolicy.canBrowse(this.mFso)) {
+            menu.removeItem(R.id.mnu_actions_browse_archive);
+        }
+
         //- Compress/Uncompress (only when selection is available)
         if (this.mOnSelectionListener != null) {
             //Compress
@@ -933,14 +943,6 @@ public class ActionsDialog implements OnItemClickListener, OnItemLongClickListen
             menu.removeItem(R.id.mnu_actions_create_link_global);
             menu.removeItem(R.id.mnu_actions_execute);
 
-            // NOTE: This actions are not implemented in chrooted environments. The reason is
-            // that the main target of this application is CyanogenMod (a rooted environment).
-            // Adding this actions requires the use of commons-compress, an external Apache
-            // library that will add more size to the ending apk.
-            // For now, will maintain without implementation. Maybe, in the future.
-            menu.removeItem(R.id.mnu_actions_compress);
-            menu.removeItem(R.id.mnu_actions_compress_selection);
-            menu.removeItem(R.id.mnu_actions_extract);
         }
     }
 

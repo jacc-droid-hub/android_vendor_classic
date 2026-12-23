@@ -28,6 +28,9 @@ LOCAL_STATIC_JAVA_LIBRARIES += \
     cmfm-smbj \
     cmfm-asn-one \
     cmfm-mbassador \
+    cmfm-commons-net \
+    cmfm-jsch \
+    apache-commons-compress \
     bouncycastle-unbundled \
     slf4j-jdk14
 
@@ -55,5 +58,7 @@ include $(CLEAR_VARS)
 LOCAL_PREBUILT_STATIC_JAVA_LIBRARIES := \
     cmfm-smbj:libs/smbj/smbj-0.11.5.jar \
     cmfm-asn-one:libs/smbj/asn-one-0.6.0.jar \
-    cmfm-mbassador:libs/smbj/mbassador-1.3.0.jar
+    cmfm-mbassador:libs/smbj/mbassador-1.3.0.jar \
+    cmfm-commons-net:libs/commons-net/commons-net-3.13.0.jar \
+    cmfm-jsch:libs/jsch/jsch-2.28.9.jar
 include $(BUILD_MULTI_PREBUILT)

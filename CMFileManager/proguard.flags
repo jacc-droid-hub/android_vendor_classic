@@ -71,6 +71,18 @@
 -keep class net.engio.mbassy.** { *; }
 -keep class org.bouncycastle.** { *; }
 -keep class org.slf4j.** { *; }
+# FTP: it picks its directory listing parsers by name
+-keep class org.apache.commons.net.ftp.** { *; }
+-dontwarn org.apache.commons.net.**
+# SFTP: it finds its ciphers and key types by name; -dontwarn: parts Android 10 lacks
+-keep class com.jcraft.jsch.** { *; }
+-dontwarn com.jcraft.jsch.**
+# Archives: optional parts of commons-compress that aren't used
+-dontwarn org.apache.commons.compress.**
+-dontwarn org.tukaani.xz.**
+-dontwarn org.brotli.**
+-dontwarn com.github.luben.**
+-dontwarn org.objectweb.asm.**
 -dontwarn com.hierynomus.**
 -dontwarn net.engio.mbassy.**
 -dontwarn org.bouncycastle.**

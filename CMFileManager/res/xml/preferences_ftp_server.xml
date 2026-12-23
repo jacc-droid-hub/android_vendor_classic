@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android">
+
+  <SwitchPreference
+    android:key="enable"
+    android:title="@string/ftp_server_enable"
+    android:summary="@string/ftp_server_enable_summary"
+    android:persistent="false" />
+
+  <Preference
+    android:key="address"
+    android:title="@string/ftp_server_address" />
+
+  <PreferenceCategory
+    android:key="settings"
+    android:title="@string/ftp_server_settings">
+    <EditTextPreference
+      android:key="user"
+      android:title="@string/ftp_server_user"
+      android:singleLine="true"
+      android:inputType="textNoSuggestions" />
+    <EditTextPreference
+      android:key="password"
+      android:title="@string/ftp_server_password"
+      android:singleLine="true"
+      android:inputType="textVisiblePassword" />
+    <EditTextPreference
+      android:key="port"
+      android:title="@string/ftp_server_port"
+      android:singleLine="true"
+      android:inputType="number" />
+    <EditTextPreference
+      android:key="folder"
+      android:title="@string/ftp_server_folder"
+      android:singleLine="true"
+      android:inputType="textUri" />
+    <CheckBoxPreference
+      android:key="read_only"
+      android:title="@string/ftp_server_read_only"
+      android:summary="@string/ftp_server_read_only_summary"
+      android:defaultValue="false" />
+  </PreferenceCategory>
+</PreferenceScreen>

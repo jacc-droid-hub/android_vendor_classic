@@ -59,6 +59,7 @@ import com.cyanogenmod.filemanager.preferences.NavigationSortMode;
 import com.cyanogenmod.filemanager.preferences.ObjectIdentifier;
 import com.cyanogenmod.filemanager.preferences.ObjectStringIdentifier;
 import com.cyanogenmod.filemanager.preferences.Preferences;
+import com.cyanogenmod.filemanager.ui.policy.ArchiveActionPolicy;
 import com.cyanogenmod.filemanager.util.MimeTypeHelper.MimeTypeCategory;
 
 import java.io.File;
@@ -925,6 +926,10 @@ public final class FileHelper {
         // No in virtual filesystems
         if (fso.isSecure() || fso.isRemote()) {
             return false;
+        }
+        // The app does most itself
+        if (ArchiveActionPolicy.canExtract(fso)) {
+            return true;
         }
         String ext = getExtension(fso);
         if (ext != null) {

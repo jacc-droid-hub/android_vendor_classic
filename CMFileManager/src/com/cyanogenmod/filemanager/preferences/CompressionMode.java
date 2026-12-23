@@ -47,7 +47,11 @@ public enum CompressionMode {
     /**
      * Archive using Zip algorithm
      */
-    A_ZIP("zip", true, "zip"); //$NON-NLS-1$ //$NON-NLS-2$
+    A_ZIP("zip", true, "zip"), //$NON-NLS-1$ //$NON-NLS-2$
+    /**
+     * Zip, encrypted with a password. Only the app itself does it (ArchiveActionPolicy)
+     */
+    A_ZIP_AES("zip", true, null); //$NON-NLS-1$
 
     /**
      * The file extension
