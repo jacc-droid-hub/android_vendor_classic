@@ -16,6 +16,9 @@ typedef struct __attribute__((packed, aligned(4))) Particle {
 typedef struct VpConsts {
     rs_matrix4x4 MVP;
     float scaleSize;
+    // Sizes the shaders give in pixels (the cloud puffs, the dust) were picked for a
+    // 1280-pixel scene; this keeps them in step with the scene on bigger screens
+    float pixelScale;
 } VpConsts_t;
 VpConsts_t *vpConstants;
 
@@ -141,12 +144,21 @@ void positionParticles() {
         particle++;
     }
 
-    // static stars
+    // static stars: 50 for a 16:9 screen, more on longer ones so they don't spread out;
+    // the ones not needed go far off screen
     numStaticStars = rsAllocationGetDimX(rsGetAllocation(staticStars));
+    int shown = (int)(50.0f * max(wRatio, hRatio) / DESIGN_ASPECT + 0.5f);
+    if (shown < 1) shown = 1;
+    if (shown > numStaticStars) shown = numStaticStars;
     particle = staticStars;
     for (int i=0; i<numStaticStars; i++) {
-        particle->position.x = rsRand(-wRatio, wRatio);
-        particle->position.y = rsRand(-hRatio, hRatio);
+        if (i < shown) {
+            particle->position.x = rsRand(-wRatio, wRatio);
+            particle->position.y = rsRand(-hRatio, hRatio);
+        } else {
+            particle->position.x = 100.0f;
+            particle->position.y = 100.0f;
+        }
         particle->pointSize = rsRand(1.0f, 10.0f);
         particle++;
     }

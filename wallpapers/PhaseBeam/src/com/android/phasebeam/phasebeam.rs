@@ -66,8 +66,28 @@ static float oldOffset = 0.5;
 
 static const float zxParticleSpeed = 0.0000780;
 static const float zxBeamSpeed = 0.00005;
-static const float yzParticleSpeed = 0.00011;
-static const float yzBeamSpeed = 0.000080;
+static float yzParticleSpeed = 0.00011;
+static float yzBeamSpeed = 0.000080;
+
+// The look was made for a 16:9 phone of 480 x 853 dp, with 28 dots and 28 beams. Dots and
+// beams are placed in screen units, so on bigger screens there are more of them, and they
+// rise at the same physical speed, instead of spreading out and speeding up.
+#define DESIGN_DOTS 28
+
+// The dots' x range. dot_vs.glsl shifts a dot left by offsetX * z * 0.07 for parallax
+// (offsetX is 0 to 2 as the home screen scrolls), so a dot can be on screen anywhere from
+// x = -1 to x = 1 + z * 0.14. The original respawned dots at 0 to 3 and only wrapped them
+// back at x = z / 2 (up to 12.5), so most of them sat far off screen to the right, and at
+// a scroll offset of 0 (the wallpaper picker, the first home screen page) almost none showed.
+#define DOT_MARGIN 0.2f
+static float dotMinX(float z) {
+    return -1.0f - DOT_MARGIN;
+}
+static float dotMaxX(float z) {
+    return 1.0f + z * 0.14f + DOT_MARGIN;
+}
+#define DESIGN_W_DP 480.0f
+#define DESIGN_H_DP 853.3f
 
 void positionParticles() {
     screenWidth = rsgGetWidth();
@@ -76,11 +96,25 @@ void positionParticles() {
     halfScreenHeight = screenHeight/2.0f;
     quarterScreenWidth = screenWidth/4.0f;
     quarterScreenHeight = screenHeight/4.0f;
+    float dp = densityDPI > 0 ? 160.0f / densityDPI : 1.0f;
+    float wDp = screenWidth * dp;
+    float hDp = screenHeight * dp;
+    int shown = (int)(DESIGN_DOTS * (wDp * hDp) / (DESIGN_W_DP * DESIGN_H_DP) + 0.5f);
+    if (shown < DESIGN_DOTS) shown = DESIGN_DOTS;
+    yzParticleSpeed = 0.00011f * DESIGN_H_DP / hDp;
+    yzBeamSpeed = 0.000080f * DESIGN_H_DP / hDp;
+
     Particle_t* particle = dotParticles;
-    numDotParticles = rsAllocationGetDimX(rsGetAllocation(dotParticles));
+    int dotRoom = rsAllocationGetDimX(rsGetAllocation(dotParticles));
+    // The ones not shown wait far off screen; root() only moves the shown ones
+    numDotParticles = min(shown, dotRoom);
+    for (int i = numDotParticles; i < dotRoom; i++) {
+        dotParticles[i].position.x = 100.0f;
+        dotParticles[i].position.y = 100.0f;
+        dotParticles[i].position.z = 1.0f;
+    }
     numVertColors = rsAllocationGetDimX(rsGetAllocation(vertexColors));
     for(int i=0; i<numDotParticles; i++) {
-        particle->position.x = rsRand(0.0f, 3.0f);
         particle->position.y = rsRand(-1.25f, 1.25f);
 
         float z;
@@ -97,13 +131,25 @@ void positionParticles() {
             z = rsRand(6.0f, 14.0f);
         }
         particle->position.z = z;
+        if (i != 10) {
+            particle->position.x = rsRand(dotMinX(z), dotMaxX(z));
+        }
         particle->offsetX = 0;
         particle->adjust = adjust;
 
         particle++;
     }
 
-    numBeamParticles = rsAllocationGetDimX(rsGetAllocation(beamParticles));
+    int beamRoom = rsAllocationGetDimX(rsGetAllocation(beamParticles));
+    numBeamParticles = min(shown, beamRoom);
+    for (int i = numBeamParticles; i < beamRoom; i++) {
+        beamParticles[i].position.x = 100.0f;
+        beamParticles[i].position.y = 100.0f;
+        beamParticles[i].position.z = 1.0f;
+    }
+    // A pointer of its own: stepping beamParticles itself left it past the end, so root()
+    // moved the memory after the beams instead of the beams
+    Particle_t* beam = beamParticles;
     for(int i=0; i<numBeamParticles; i++) {
         float z;
         if(i < 20) {
@@ -111,13 +157,13 @@ void positionParticles() {
         } else {
             z = rsRand(4.0f, 35.0f)/2.0f;
         }
-        beamParticles->position.x = rsRand(-1.25f, 1.25f);
-        beamParticles->position.y = rsRand(-1.05f, 1.205f);
+        beam->position.x = rsRand(-1.25f, 1.25f);
+        beam->position.y = rsRand(-1.05f, 1.205f);
 
-        beamParticles->position.z = z;
-        beamParticles->offsetX = 0;
-        beamParticles->adjust = adjust;
-        beamParticles++;
+        beam->position.z = z;
+        beam->offsetX = 0;
+        beam->adjust = adjust;
+        beam++;
     }
 }
 
@@ -175,13 +221,14 @@ int root() {
     }
 
     for(int i=0; i<numDotParticles; i++) {
-        if(particle->position.x/particle->position.z > 0.5) {
-            particle->position.x = -1.0;
+        if(particle->position.x > dotMaxX(particle->position.z)) {
+            particle->position.x = dotMinX(particle->position.z);
         }
 
         if(particle->position.y > 1.25) {
             particle->position.y = -1.25;
-            particle->position.x = rsRand(0.0f, 3.0f);
+            particle->position.x = rsRand(dotMinX(particle->position.z),
+                    dotMaxX(particle->position.z));
 
         } else {
             particle->position.y += yzParticleSpeed * particle->position.z * speedbump;

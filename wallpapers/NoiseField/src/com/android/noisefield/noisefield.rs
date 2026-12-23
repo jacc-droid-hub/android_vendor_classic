@@ -73,14 +73,27 @@ static float noise_sCurve(float t) {
     return t * t * (3.0f - 2.0f * t);
 }
 
+// A random gradient can come out as (0, 0); dividing by its zero length made NaN, and every
+// bubble that crossed that cell turned NaN and vanished for good. Use a unit vector instead.
 static void normalizef2(float v[]) {
     float s = (float)sqrt(v[0] * v[0] + v[1] * v[1]);
+    if (s == 0.0f) {
+        v[0] = 1.0f;
+        v[1] = 0.0f;
+        return;
+    }
     v[0] = v[0] / s;
     v[1] = v[1] / s;
 }
 
 static void normalizef3(float v[]) {
     float s = (float)sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+    if (s == 0.0f) {
+        v[0] = 1.0f;
+        v[1] = 0.0f;
+        v[2] = 0.0f;
+        return;
+    }
     v[0] = v[0] / s;
     v[1] = v[1] / s;
     v[2] = v[2] / s;
@@ -213,7 +226,10 @@ int root() {
     float speed;
 
     for(int i=0; i<size; i++) {
-        if(particle->life < 0 || particle->position.x < -1.2 ||
+        // A NaN position (x != x) never matched the range checks, so it never came back
+        if(particle->life < 0 || particle->position.x != particle->position.x ||
+           particle->position.y != particle->position.y ||
+           particle->position.x < -1.2 ||
            particle->position.x >1.2 || particle->position.y < -1.7 ||
            particle->position.y >1.7) {
             particle->position.x = rsRand(-1.0f, 1.0f);

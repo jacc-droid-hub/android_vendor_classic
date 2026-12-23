@@ -100,6 +100,7 @@ public class HoloSpiralRS {
         mScript = new ScriptC_holo_spiral(mRS, mResources, R.raw.holo_spiral);
         mScript.set_gNearPlane(NEAR_PLANE);
         mScript.set_gFarPlane(FAR_PLANE);
+        mScript.set_gMaxPointSize(MAX_POINT_SIZE);
 
         createVertexPrograms();
         createFragmentPrograms();

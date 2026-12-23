@@ -33,7 +33,9 @@ import android.util.Log;
 
 public class PhaseBeamRS implements SharedPreferences.OnSharedPreferenceChangeListener {
     public static String LOG_TAG = "PhaseBeam";
-    public static final int DOT_COUNT = 28;
+    // Room for more dots than the 28 a 16:9 phone shows: bigger screens show more of
+    // them (phasebeam.rs) so they don't spread out
+    public static final int DOT_COUNT = 70;
     private Resources mRes;
     private RenderScriptGL mRS;
     private ScriptC_phasebeam mScript;
@@ -195,6 +197,9 @@ public class PhaseBeamRS implements SharedPreferences.OnSharedPreferenceChangeLi
             }
         }
 
+        // Taller screens than 16:9 show more around the gradient instead of stretching it
+        java.util.List<String> fitted = TallScreenMesh.fit(meshData, mWidth, mHeight);
+        meshData = new ArrayList<String>(fitted);
         int meshDataSize = meshData.size();
         mVertexColors = new ScriptField_VertexColor_s(mRS, meshDataSize);
         for(int i=0; i<meshDataSize; i++) {

@@ -31,6 +31,9 @@
     <application
         android:label="@string/wallpapers"
         android:icon="@mipmap/ic_launcher_wallpaper">
+        <!-- Fill tall (18:9, 21:9) screens instead of letterboxing to 16:9 -->
+        <meta-data android:name="android.max_aspect" android:value="2.5" />
+
 
         <activity
             android:label="@string/clock_settings"

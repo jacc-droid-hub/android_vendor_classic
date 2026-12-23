@@ -51,6 +51,7 @@ rs_allocation gPointTexture;
 float gXOffset;
 float gNearPlane;
 float gFarPlane;
+float gMaxPointSize;
 
 // User defined data types
 typedef struct VertexShaderConstants_s {
@@ -126,7 +127,18 @@ void resize(float width, float height) {
     gWidth = width;
     gHeight = height;
     gVSConstants->farPlane = gFarPlane;
-    rsMatrixLoadPerspective(&gProjectionMatrix, FOV, gWidth / gHeight, gNearPlane, gFarPlane);
+    // FOV is the vertical view, made for screens up to 16:9. On taller ones keep the 16:9
+    // screen's horizontal view (and show more above and below) instead of zooming in.
+    float aspect = gWidth / gHeight;
+    float fov = FOV;
+    if (aspect < 9.0f / 16.0f) {
+        float halfTan = tan(FOV * 0.5f * M_PI / 180.0f) * (9.0f / 16.0f) / aspect;
+        fov = 2.0f * atan(halfTan) * 180.0f / M_PI;
+    }
+    rsMatrixLoadPerspective(&gProjectionMatrix, fov, aspect, gNearPlane, gFarPlane);
+    // The dots' size is in pixels, picked for a 720-pixel-wide screen: keep it in step
+    // with the spiral, which now spans the screen's width the same way everywhere
+    gVSConstants->maxPointSize = gMaxPointSize * min(gWidth, gHeight) / 720.0f;
 }
 
 void init() {

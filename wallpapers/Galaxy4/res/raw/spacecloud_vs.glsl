@@ -20,5 +20,5 @@ void main() {
     if (pointSize<=30.0) {
         pointSize = 30.0;
     }
-    gl_PointSize = pointSize;
+    gl_PointSize = floor(pointSize * UNI_pixelScale + 0.5);
 }

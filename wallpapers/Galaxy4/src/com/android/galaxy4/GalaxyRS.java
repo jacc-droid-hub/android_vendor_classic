@@ -24,7 +24,10 @@ import static android.renderscript.Sampler.Value.*;
 public class GalaxyRS {
     public static final int BG_STAR_COUNT = 11000;
     public static final int SPACE_CLOUDSTAR_COUNT = 25;
+    // 50 on a 16:9 screen; taller ones (21:9) use more of them, so the stars stay as close
+    // together instead of spreading out
     public static final int STATIC_STAR_COUNT = 50;
+    public static final int STATIC_STAR_MAX = 100;
     private Resources mRes;
 
     private RenderScriptGL mRS;
@@ -75,7 +78,7 @@ public class GalaxyRS {
             smb2.addIndexSetType(Mesh.Primitive.POINT);
             mBgStarsMesh = smb2.create();
 
-            mStaticStars = new ScriptField_Particle(mRS, STATIC_STAR_COUNT);
+            mStaticStars = new ScriptField_Particle(mRS, STATIC_STAR_MAX);
             Mesh.AllocationBuilder smb3 = new Mesh.AllocationBuilder(mRS);
             smb3.addVertexAllocation(mStaticStars.getAllocation());
             smb3.addIndexSetType(Mesh.Primitive.POINT);
@@ -153,6 +156,9 @@ public class GalaxyRS {
         ScriptField_VpConsts.Item i = new ScriptField_VpConsts.Item();
         i.MVP = projNorm;
         i.scaleSize = mDensityDPI / 120.0f;
+        // By screen density, like the stars: the same physical size on every phone (1.0 at
+        // 240 dpi, where the shaders' pixel sizes look as designed)
+        i.pixelScale = mDensityDPI / 240.0f;
         mPvConsts.set(i, 0, true);
         mScript.invoke_positionParticles();
     }
