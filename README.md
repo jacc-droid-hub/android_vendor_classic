@@ -18,6 +18,8 @@ CyanogenMod-era apps brought back on LineageOS 17.1 (Android 10), with the chang
 
 All Apache 2.0; each directory keeps its own NOTICE/licence files.
 
+`BluetoothInput` is new, not from CyanogenMod: it makes the phone a Bluetooth keyboard, touchpad and media remote. It only uses public Android 9+ APIs. The phone needs the Bluetooth HID Device profile (`profile_supported_hid_device`), and Android ends the connection when the app leaves the screen. Pair from the other device while the app is open.
+
 ## Changes for Android 10
 
 **All:** `LOCAL_PRIVATE_PLATFORM_APIS := true` where no `LOCAL_SDK_VERSION` was set.

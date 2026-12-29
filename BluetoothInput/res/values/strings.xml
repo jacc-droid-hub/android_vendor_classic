@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Bluetooth Input</string>
+    <string name="device_description">Keyboard and mouse</string>
+    <string name="choose">Connect</string>
+    <string name="disconnect">Disconnect</string>
+    <string name="visible">Pair a new device</string>
+    <string name="visible_hint">While this phone is visible, search for it on the other device and pair there. Keep this app open.</string>
+    <string name="pick_title">Connect to</string>
+    <string name="no_paired">No paired devices yet</string>
+    <string name="state_off">Bluetooth is off</string>
+    <string name="state_unsupported">This phone cannot act as a keyboard</string>
+    <string name="state_starting">Starting\u2026</string>
+    <string name="state_busy">Another app is using the keyboard profile</string>
+    <string name="state_ready">Not connected</string>
+    <string name="state_connecting">Connecting to %s\u2026</string>
+    <string name="state_connected">Connected to %s</string>
+    <string name="connect_failed">Could not connect. Remove the pairing on both devices, then pair again from the other device while this app is open.</string>
+    <string name="pad_hint">Slide to move \u00b7 tap to click \u00b7 two fingers to scroll or right-click \u00b7 double-tap and hold to drag</string>
+    <string name="left">Left</string>
+    <string name="middle">Middle</string>
+    <string name="right">Right</string>
+    <string name="keyboard">Keyboard</string>
+    <string name="unmapped">Only US-layout characters can be typed</string>
+</resources>

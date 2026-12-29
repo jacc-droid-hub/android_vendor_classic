@@ -1,0 +1,7 @@
+// Turns the phone into a Bluetooth keyboard, touchpad and media remote. Public APIs only.
+android_app {
+    name: "BluetoothInput",
+    srcs: ["src/**/*.java"],
+    sdk_version: "current",
+    min_sdk_version: "28",
+}
